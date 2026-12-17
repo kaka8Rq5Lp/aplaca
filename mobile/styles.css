@@ -61,3 +61,17 @@ input[type=file]{width:100%;font:14px 'DM Sans';padding:10px;border:1px dashed #
 .search-bar .button{flex:0 0 auto}
 .publish-head{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:8px}
 .publish-head h2{margin:4px 0 0}
+@media(max-width:720px){
+body.home .product-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:2px 0 10px;scrollbar-width:none;align-items:stretch}
+body.home .product-grid::-webkit-scrollbar{display:none}
+body.home .product-grid .empty{flex:0 0 100%;min-width:100%}
+body.home .product-card{flex:0 0 88%;scroll-snap-align:center;padding:18px;border-radius:18px;cursor:pointer;box-shadow:0 10px 28px rgba(14,26,43,.08)}
+body.home .product-card h3{font-size:19px}
+body.home .product-card .price{font-size:18px}
+.product-modal{position:fixed;inset:0;z-index:900;background:rgba(8,13,22,.72);display:flex;align-items:flex-end;justify-content:center;overflow:auto}
+.product-modal-panel{position:relative;background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px;display:grid;gap:14px}
+.product-modal-close{position:absolute;top:10px;right:10px;z-index:2;width:36px;height:36px;border:0;border-radius:50%;background:rgba(14,26,43,.8);color:#fff;font:700 20px/1 'DM Sans';cursor:pointer;display:flex;align-items:center;justify-content:center}
+.product-modal-body{display:grid;gap:8px}
+.product-modal-body h3{margin:0;font:700 20px Manrope}
+.product-modal-body .button{justify-self:start}
+}

@@ -3,6 +3,8 @@ if (resetToken) location.replace(`/entregar?reset=${encodeURIComponent(resetToke
 
 const productList = document.querySelector('#products');
 const money = new Intl.NumberFormat('pt-AO', { maximumFractionDigits: 0 });
+const mobileQuery = window.matchMedia('(max-width: 720px)');
+let homeProducts = [];
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -44,23 +46,67 @@ function renderProducts(products) {
 async function loadProducts() {
   const { response, result: products } = await request('/api/products');
   if (!response.ok) { productList.innerHTML = '<div class="empty">Não foi possível carregar os produtos.</div>'; return; }
+  homeProducts = products;
   renderProducts(products);
 }
-productList.addEventListener('click', (event) => {
-  const thumb = event.target.closest('[data-gallery-thumb]');
-  if (!thumb) return;
-  const gallery = thumb.closest('.product-gallery');
-  const main = gallery?.querySelector('[data-gallery-main]');
-  if (!main) return;
-  main.src = thumb.dataset.src;
-  gallery.querySelectorAll('[data-gallery-thumb]').forEach((item) => item.classList.toggle('active', item === thumb));
-});
-productList.addEventListener('click', async (event) => {
-  const button = event.target.closest('[data-interest]');
-  if (!button) return;
-  const { response, result } = await request('/api/interests', { method: 'POST', body: JSON.stringify({ productId: button.dataset.interest }) });
+async function sendInterest(productId) {
+  const { response, result } = await request('/api/interests', { method: 'POST', body: JSON.stringify({ productId }) });
   if (response.status === 401) { window.alert('Inicia sessão para demonstrares interesse.'); return; }
   window.alert(result.message || result.error);
+}
+const productModal = document.createElement('div');
+productModal.className = 'product-modal hidden';
+productModal.innerHTML = '<div class="product-modal-panel" role="dialog" aria-modal="true" aria-labelledby="product-modal-title"><button type="button" class="product-modal-close" aria-label="Fechar">×</button><div class="product-modal-gallery"></div><div class="product-modal-body"><p class="eyebrow"></p><h3 id="product-modal-title"></h3><p class="product-modal-desc muted"></p><span class="price"></span><button class="button" type="button" data-interest>Tenho interesse</button></div></div>';
+document.body.appendChild(productModal);
+const modalGallery = productModal.querySelector('.product-modal-gallery');
+let modalProductId = null;
+function openProductModal(product) {
+  if (!product) return;
+  modalProductId = product.id;
+  modalGallery.innerHTML = galleryHtml(product);
+  productModal.querySelector('.product-modal-body .eyebrow').textContent = product.location || '';
+  productModal.querySelector('#product-modal-title').textContent = product.title || '';
+  productModal.querySelector('.product-modal-desc').textContent = product.description || 'Fala connosco para saber mais.';
+  productModal.querySelector('.product-modal-body .price').textContent = `${money.format(product.price)} Kz`;
+  productModal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+function closeProductModal() {
+  productModal.classList.add('hidden');
+  modalProductId = null;
+  if (lightbox.classList.contains('hidden')) document.body.style.overflow = '';
+}
+productModal.addEventListener('click', async (event) => {
+  if (event.target === productModal || event.target.closest('.product-modal-close')) { closeProductModal(); return; }
+  const thumb = event.target.closest('[data-gallery-thumb]');
+  if (thumb) {
+    const gallery = thumb.closest('.product-gallery');
+    const main = gallery?.querySelector('[data-gallery-main]');
+    if (!main) return;
+    main.src = thumb.dataset.src;
+    gallery.querySelectorAll('[data-gallery-thumb]').forEach((item) => item.classList.toggle('active', item === thumb));
+    return;
+  }
+  const interest = event.target.closest('[data-interest]');
+  if (interest && modalProductId) await sendInterest(modalProductId);
+});
+productList.addEventListener('click', async (event) => {
+  const thumb = event.target.closest('[data-gallery-thumb]');
+  if (thumb) {
+    const gallery = thumb.closest('.product-gallery');
+    const main = gallery?.querySelector('[data-gallery-main]');
+    if (!main) return;
+    main.src = thumb.dataset.src;
+    gallery.querySelectorAll('[data-gallery-thumb]').forEach((item) => item.classList.toggle('active', item === thumb));
+    return;
+  }
+  const button = event.target.closest('[data-interest]');
+  if (button) { await sendInterest(button.dataset.interest); return; }
+  if (!mobileQuery.matches) return;
+  const card = event.target.closest('.product-card');
+  if (!card) return;
+  event.stopPropagation();
+  openProductModal(homeProducts.find((product) => product.id === card.dataset.productId));
 });
 
 const lightbox = document.createElement('div');
@@ -118,7 +164,7 @@ function openLightbox(images, index = 0, alt = '') {
 function closeLightbox() {
   lightbox.classList.add('hidden');
   lightboxImg.removeAttribute('src');
-  document.body.style.overflow = '';
+  document.body.style.overflow = productModal.classList.contains('hidden') ? '' : 'hidden';
   lightboxReset();
 }
 function setLightboxScale(next) {
@@ -158,7 +204,10 @@ lightboxImg.addEventListener('pointerup', (event) => {
   if (lightboxImg.hasPointerCapture(event.pointerId)) lightboxImg.releasePointerCapture(event.pointerId);
 });
 document.addEventListener('keydown', (event) => {
-  if (lightbox.classList.contains('hidden')) return;
+  if (lightbox.classList.contains('hidden')) {
+    if (event.key === 'Escape' && !productModal.classList.contains('hidden')) closeProductModal();
+    return;
+  }
   if (event.key === 'Escape') closeLightbox();
   else if (event.key === 'ArrowLeft') lightboxStep(-1);
   else if (event.key === 'ArrowRight') lightboxStep(1);
