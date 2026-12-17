@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-AO">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e1a2b"><link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/logo-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css"><title>Entregar produto — APlaca</title>
+</head>
+<body class="page-entregar">
+  <main class="wrap page-wrap">
+    <div class="page-top"><a class="back-button" href="/">← Voltar</a></div>
+    <section id="account" class="panel account-panel single">
+      <div id="signed-out-copy"><p class="eyebrow">ENTREGAR PRODUTO</p><h2>Entregar produto para a Placa vender</h2><p class="muted">Inicia sessão ou cria uma conta para entregar um produto à Placa.</p></div>
+      <div id="auth-forms">
+        <form id="login-form"><h2>Iniciar sessão</h2><label>Telefone ou email<input name="identifier" autocomplete="username" required placeholder="Telefone ou email"></label><label>Palavra-passe<input name="password" type="password" autocomplete="current-password" required></label><button class="button">Entrar</button><p class="form-message" data-message></p><div class="auth-links"><button type="button" data-show="register-form">Criar conta</button><button type="button" data-show="forgot-form">Esqueci-me da palavra-passe</button></div></form>
+        <form id="register-form" class="hidden"><h2>Criar conta</h2><label>Nome<input name="name" autocomplete="name" required minlength="2"></label><label>Telefone<input name="phone" type="tel" autocomplete="tel" required placeholder="+244 9xx xxx xxx"></label><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Palavra-passe<input name="password" type="password" autocomplete="new-password" minlength="11" required><small>Usa pelo menos 11 caracteres.</small></label><button class="button">Criar conta e entrar</button><p class="form-message" data-message></p><div class="auth-links"><button type="button" data-show="login-form">Já tenho conta</button></div></form>
+        <form id="forgot-form" class="hidden"><h2>Recuperar palavra-passe</h2><p class="muted">Indica o telefone ou email da conta. Enviamos um código de 6 dígitos para o email registado.</p><label>Telefone ou email<input name="identifier" autocomplete="username" required></label><button class="button" type="submit">Enviar código</button><div id="forgot-code-step" class="hidden"><label>Código recebido (6 dígitos)<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required disabled></label><label>Nova palavra-passe<input name="password" type="password" autocomplete="new-password" minlength="11" required disabled><small>Usa pelo menos 11 caracteres.</small></label><label>Confirmar nova palavra-passe<input name="confirm" type="password" autocomplete="new-password" minlength="11" required disabled></label><button class="button" type="submit">Redefinir palavra-passe</button></div><p class="form-message" data-message></p><div class="auth-links"><button type="button" data-show="login-form">Voltar ao login</button></div></form>
+      </div>
+      <div id="admin-account-view" class="hidden"><p class="eyebrow">SESSÃO DE ADMINISTRADOR</p><h2 id="admin-account-name"></h2><p class="muted">A conta de administrador não pode entregar produtos. Usa uma conta de utilizador para entregar um produto à Placa.</p><a class="button" href="/admin">Abrir painel da equipa</a><button id="admin-account-logout" class="secondary-button" type="button">Terminar sessão</button></div>
+    </section>
+
+    <section id="publicar" class="publish panel hidden">
+      <div class="publish-head"><div><p class="eyebrow">ENTREGAR PRODUTO</p><h2 id="publish-user"></h2></div><button id="logout-button" class="secondary-button" type="button">Terminar sessão</button></div>
+      <form id="publish-form"><label>O que estás a vender?<input name="title" required maxlength="100" placeholder="Ex.: Sofá de 3 lugares"></label><div class="form-row"><label>Preço (Kz)<input name="price" type="number" min="1" required placeholder="Ex.: 85000"></label><label>Localização<input name="location" required placeholder="Ex.: Luanda, Maianga"></label></div><label>Detalhes<textarea name="description" rows="3" maxlength="1200" placeholder="Estado, marca, medidas..."></textarea></label><label>Fotografias do produto<input id="image-input" name="image" type="file" accept="image/*" multiple><small>Podes adicionar várias fotografias ao mesmo cartão (até 8). A primeira será a capa. Para casas e carros, mostra o exterior, várias divisões/ângulos e detalhes importantes. <span id="image-count">0/8</span></small></label><div id="image-preview" class="image-preview hidden"></div><button class="button" type="submit">Enviar para a Placa</button><p id="publish-message" class="form-message" role="status"></p></form>
+    </section>
+  </main>
+  <footer>APlaca · vendemos por ti</footer>
+  <script src="/entregar.js" defer></script>
+</body>
+</html>
