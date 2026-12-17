@@ -24,6 +24,55 @@ async function loadPromoSettings() {
     if (response.ok && slide && result.promoText) slide.innerHTML = formatPromoText(result.promoText);
   } catch {}
 }
+const promoBar = document.querySelector('#promo-bar');
+const promoSlides = document.querySelector('#promo-slides');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let promoIndex = 0;
+let promoTimer = null;
+let promoPaused = false;
+function setPromoSlide(index) {
+  if (!promoSlides) return;
+  const slides = [...promoSlides.children];
+  if (!slides.length) return;
+  promoIndex = (index + slides.length) % slides.length;
+  slides.forEach((slide, i) => slide.classList.toggle('active', i === promoIndex));
+}
+function startPromoRotation() {
+  clearInterval(promoTimer);
+  if (!promoSlides || reduceMotion || promoSlides.children.length < 2) return;
+  promoTimer = setInterval(() => { if (!promoPaused) setPromoSlide(promoIndex + 1); }, 4000);
+}
+if (promoBar && promoSlides) {
+  promoBar.addEventListener('pointerenter', () => { promoPaused = true; });
+  promoBar.addEventListener('pointerleave', () => { promoPaused = false; });
+  promoBar.addEventListener('focusin', () => { promoPaused = true; });
+  promoBar.addEventListener('focusout', () => { promoPaused = false; });
+  promoSlides.addEventListener('click', (event) => {
+    const slide = event.target.closest('[data-promo-product]');
+    if (!slide) return;
+    const card = document.querySelector(`.product-card[data-product-id="${CSS.escape(slide.dataset.promoProduct)}"]`);
+    if (!card) return;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.add('promo-highlight');
+    setTimeout(() => card.classList.remove('promo-highlight'), 1800);
+  });
+}
+function renderPromo(products) {
+  if (!promoSlides) return;
+  const items = (products || []).filter((product) => productImages(product).length).slice(0, 8);
+  if (!items.length) return;
+  promoSlides.querySelectorAll('.promo-slide-product').forEach((slide) => slide.remove());
+  for (const product of items) {
+    const slide = document.createElement('button');
+    slide.type = 'button';
+    slide.className = 'promo-slide promo-slide-product';
+    slide.dataset.promoProduct = product.id;
+    slide.innerHTML = `<img class="promo-thumb" src="${escapeHtml(productImages(product)[0])}" alt=""><span class="promo-tag">Em destaque</span><span class="promo-title">${escapeHtml(product.title)}</span><span class="promo-meta">${money.format(product.price)} Kz</span><span class="promo-location">${escapeHtml(product.location)}</span>`;
+    promoSlides.appendChild(slide);
+  }
+  setPromoSlide(0);
+  startPromoRotation();
+}
 function productImages(product) {
   if (Array.isArray(product.images) && product.images.length) return product.images.filter(Boolean);
   return product.image ? [product.image] : [];
@@ -48,6 +97,7 @@ async function loadProducts() {
   if (!response.ok) { productList.innerHTML = '<div class="empty">Não foi possível carregar os produtos.</div>'; return; }
   homeProducts = products;
   renderProducts(products);
+  renderPromo(products);
 }
 async function sendInterest(productId) {
   const { response, result } = await request('/api/interests', { method: 'POST', body: JSON.stringify({ productId }) });
