@@ -274,5 +274,19 @@ document.addEventListener('click', (event) => {
   openLightbox(thumbs.length ? thumbs : [current], index < 0 ? 0 : index, image.alt);
 });
 
+for (const link of document.querySelectorAll('a[href="#feed"]')) {
+  link.addEventListener('click', (event) => {
+    if (!mobileQuery.matches) return;
+    event.preventDefault();
+    const feed = document.querySelector('#feed');
+    if (!feed) return;
+    const rect = feed.getBoundingClientRect();
+    const margin = 12;
+    const centered = window.scrollY + rect.top - Math.max(margin, (window.innerHeight - rect.height) / 2);
+    const top = rect.height > window.innerHeight - margin * 2 ? window.scrollY + rect.top - margin : Math.max(0, centered);
+    window.scrollTo({ top, behavior: 'smooth' });
+    history.replaceState(null, '', '#feed');
+  });
+}
 loadPromoSettings();
 loadProducts();

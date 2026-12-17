@@ -75,3 +75,14 @@ body.home .product-card .price{font-size:18px}
 .product-modal-body h3{margin:0;font:700 20px Manrope}
 .product-modal-body .button{justify-self:start}
 }
+@media(max-width:720px){
+body.home .catalog#feed{padding:18px 0 10px}
+body.home .catalog#feed .section-heading{margin-bottom:12px}
+body.home .catalog#feed h2{font-size:21px;margin:4px 0}
+body.home .product-card{padding:14px;gap:6px}
+body.home .product-card .product-photo{aspect-ratio:16/10;max-height:34dvh}
+body.home .product-card .eyebrow{margin:0;font-size:11px}
+body.home .product-card .muted{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0;font-size:13px}
+body.home .product-card .price{font-size:17px}
+body.home .product-card .button{margin-top:2px}
+}
