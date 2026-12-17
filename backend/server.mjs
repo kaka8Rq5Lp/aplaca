@@ -195,7 +195,9 @@ async function sendBrevoApiEmail(email, code, link) {
       htmlContent: resetEmailHtml(code, link),
     }),
   });
-  if (!response.ok) throw new Error(`Brevo API ${response.status}: ${(await response.text()).slice(0, 200)}`);
+  const text = await response.text();
+  if (!response.ok) throw new Error(`Brevo API ${response.status}: ${text.slice(0, 200)}`);
+  console.log(`Email de recuperação aceite pela Brevo API (${email}): ${text.slice(0, 200)}`);
 }
 async function sendResetEmail(email, code, link) {
   if (process.env.BREVO_API_KEY) {
