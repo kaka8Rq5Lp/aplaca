@@ -1,0 +1,56 @@
+﻿<!doctype html>
+<html lang="pt-AO">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#173d30"><link rel="stylesheet" href="/styles.css">
+  <title>Operações APlaca</title>
+  <style>
+    .admin-page{max-width:1100px;margin:36px auto;padding:0 22px}.admin-title{display:flex;justify-content:space-between;align-items:end;margin-bottom:22px}.admin-title h1{font:800 32px Manrope;margin:5px 0}.admin-list{display:grid;gap:14px}.admin-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;grid-template-columns:1fr auto;gap:16px}.admin-card h2{font:700 18px Manrope;margin:8px 0 6px}.admin-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:end}.admin-actions button,.admin-actions select{border:1px solid #dce3de;border-radius:9px;background:#fff;padding:10px 12px;font:600 12px 'DM Sans';cursor:pointer}.admin-actions .primary{background:var(--green);border-color:var(--green);color:#fff}.status{display:inline-block;background:#f1f3f1;padding:5px 9px;border-radius:99px;font-size:12px;font-weight:700}.notice{background:#fff5ed;border:1px solid #f5d4bd;color:#70411f;border-radius:12px;padding:13px 15px;font-size:13px;margin-bottom:18px}.admin-auth{max-width:500px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px}.admin-auth form,.opportunity-form{display:grid;gap:13px}.admin-auth h2,.opportunity-form h2{font:700 22px Manrope;margin:0}.admin-error{color:#a33;font-size:14px;min-height:20px}.admin-actions-top{display:flex;gap:8px;align-items:center}.admin-session{color:var(--muted);font-size:13px}.admin-auth details{margin-top:24px;border-top:1px solid var(--line);padding-top:18px}.admin-auth summary{font-weight:700;cursor:pointer;color:var(--green)}.admin-tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin:0 0 20px}.admin-tabs button{border:0;background:transparent;padding:12px 15px;color:var(--muted);font:700 14px 'DM Sans';cursor:pointer;border-bottom:3px solid transparent}.admin-tabs button.active{color:var(--green);border-color:var(--orange)}.market-label{background:#edf4ee;border-radius:99px;padding:7px 11px;color:var(--green);font-size:12px;font-weight:700;display:inline-block}.opportunity-layout{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.4fr);gap:20px}.opportunity-form{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}.opportunity-form label{display:grid;gap:6px}.opportunity-form select,.opportunity-form input,.opportunity-form textarea{font:14px 'DM Sans';padding:11px;border:1px solid #dce3de;border-radius:9px}.opportunity-form small{color:var(--muted)}.opportunity-stats{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 16px}.opportunity-stat{padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:12px;color:var(--muted)}.opportunity-stat strong{display:block;font:700 18px Manrope;color:var(--green)}.opportunity-meta{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.trend{font-size:12px;color:var(--muted)}@media(max-width:720px){.admin-title{display:block}.admin-card{grid-template-columns:1fr}.admin-actions{justify-content:start}.opportunity-layout{grid-template-columns:1fr}.admin-actions-top{margin-top:15px}}
+  .leads-heading{font:700 20px Manrope;margin:24px 0 12px}
+    .removal-photo{display:block;width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line);margin:10px 0 4px}</style>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="/">APlaca<span>.</span></a><span class="tagline">Painel de operações · Angola</span><a class="admin-link" href="/">Ver app</a></header>
+  <main class="admin-page">
+    <section id="admin-auth" class="admin-auth">
+      <p class="eyebrow">ACESSO DA EQUIPA</p><h1>Operações APlaca</h1>
+      <form id="admin-login"><h2>Iniciar sessão</h2><label>Email ou telefone<input name="identifier" autocomplete="username" required></label><label>Palavra-passe<input name="password" type="password" autocomplete="current-password" required></label><button class="button">Entrar no painel</button><p class="admin-error" data-error></p></form>
+      <details id="bootstrap-box"><summary>Configurar o primeiro administrador</summary><p class="muted">Só fica disponível enquanto ainda não existir uma conta administradora.</p><form id="admin-bootstrap"><label>Nome<input name="name" required minlength="2"></label><label>Telefone<input name="phone" type="tel" required placeholder="+244 9xx xxx xxx"></label><label>Email<input name="email" type="email" required></label><label>Código de configuração do primeiro admin<input name="bootstrapToken" autocomplete="off"></label><label>Palavra-passe<input name="password" type="password" minlength="11" required><small>Pelo menos 11 caracteres.</small></label><button class="button">Criar administrador</button><p class="admin-error" data-error></p></form></details>
+    </section>
+    <section id="admin-dashboard" class="hidden">
+      <div class="admin-title"><div><p class="eyebrow">EQUIPA APlaca</p><h1>Operações</h1><p id="admin-identity" class="admin-session"></p></div><div class="admin-actions-top"><button id="refresh" class="button">Atualizar</button><button id="admin-logout" class="secondary-button">Terminar sessão</button></div></div>
+      <nav class="admin-tabs"><button class="active" data-admin-tab="products">Produtos</button><button data-admin-tab="removals">Remoções de fotos</button><button data-admin-tab="opportunities">Procura e oportunidades</button><button data-admin-tab="leads">Leads</button></nav>
+      <section id="products-section"><div class="notice"><strong>Regra de fecho:</strong> interesse não é venda. Só concluir depois de confirmar pagamento <em>e</em> entrega.</div><div id="admin-list" class="admin-list">A carregar...</div></section>
+      <section id="opportunities-section" class="hidden">
+        <div class="notice"><strong>Mercado ativo:</strong> Angola · valores em Kz. Regista sinais agregados de procura ou pedidos recebidos pela APlaca.</div>
+        <div id="opportunity-stats" class="opportunity-stats"></div>
+        <div class="opportunity-layout">
+          <form id="opportunity-form" class="opportunity-form"><p class="eyebrow">NOVO SINAL</p><h2>Registar procura</h2>
+            <label>Categoria<select name="category" required><option value="">Escolhe uma categoria</option><option>Telemóveis e eletrónica</option><option>Casa e mobiliário</option><option>Eletrodomésticos</option><option>Moda e acessórios</option><option>Bebé e crianças</option><option>Desporto e lazer</option><option>Outros</option></select></label>
+            <label>Localização em Angola<input name="location" required maxlength="120" placeholder="Ex.: Luanda, Viana"></label>
+            <label>Fonte do sinal<select name="source" required><option value="">Escolhe a fonte</option><option>Pedido recebido pela APlaca</option><option>Pesquisa dentro da APlaca</option><option>Tendência pública agregada</option><option>Resultado de campanha</option><option>Pesquisa manual da equipa</option></select></label>
+            <div class="form-row"><label>Nível de procura<select name="demandLevel" required><option value="medio">Médio</option><option value="alto">Alto</option><option value="baixo">Baixo</option></select></label><label>Tendência<select name="trend" required><option value="estavel">Estável</option><option value="a_subir">A subir</option><option value="a_descer">A descer</option></select></label></div>
+            <div class="form-row"><label>Volume observado<input name="signalVolume" type="number" min="0" step="1" placeholder="Ex.: 24"></label><label>Preço-alvo (Kz)<input name="targetPrice" type="number" min="0" step="1" placeholder="Opcional"></label></div>
+            <label>Notas<textarea name="details" rows="3" maxlength="1200" placeholder="Termos, período, contexto ou oportunidade"></textarea></label>
+            <button class="button">Guardar oportunidade</button><p id="opportunity-message" class="form-message" role="status"></p>
+          </form>
+          <div><div id="opportunity-list" class="admin-list"><p class="muted">A carregar oportunidades...</p></div></div>
+        </div>
+      </section>
+      <section id="leads-section" class="hidden">
+        <div class="notice"><strong>Pedidos voluntários:</strong> as pessoas enviaram o pedido e autorizaram a APlaca a contactá-las. Esta lista guarda contactos recebidos pela própria APlaca.</div>
+        <div id="lead-stats" class="opportunity-stats"></div>
+        <h2 class="leads-heading">Produtos mais pedidos</h2><div id="lead-demand" class="opportunity-stats"></div>
+        <h2 class="leads-heading">Acompanhar contactos</h2><div id="lead-list" class="admin-list"></div>
+      </section>
+      <section id="removals-section" class="hidden">
+        <div class="notice"><strong>Remoção de fotos:</strong> só produtos já publicados precisam de aprovação da equipa. Nos produtos ainda em revisão, o proprietário remove diretamente na app.</div>
+        <div id="removal-list" class="admin-list"><p class="muted">A carregar pedidos de remoção...</p></div>
+      </section>
+    </section>
+  </main>
+  <script src="/admin/admin.js" defer></script>
+</body>
+</html>
+
+

@@ -1,0 +1,41 @@
+# APlaca — Blueprint para Render
+# Aplicar em https://dashboard.render.com/blueprints (New > Blueprint) com este repositório.
+# Depois do primeiro deploy, ver docs/render.md para criar o administrador inicial.
+services:
+  - type: web
+    name: aplaca
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22.17.0"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: VENDE_STORAGE
+        value: postgres
+      - key: DATABASE_URL
+        fromDatabase:
+          name: aplaca-db
+          property: connectionString
+      # Render gera o código. Lê-o no painel do serviço (Environment) para criar
+      # a primeira conta admin em /admin e depois remove/roda este segredo.
+      - key: VENDE_ADMIN_BOOTSTRAP_TOKEN
+        generateValue: true
+
+databases:
+  # O plano free do Render Postgres expira 30 dias após a criação.
+  # Antes disso, troca para um plano pago do Render ou aponta DATABASE_URL
+  # para um Postgres externo (Neon, Supabase, etc.) e remove esta base.
+  - name: aplaca-db
+    plan: free
+    region: frankfurt
+    databaseName: aplaca
+    user: aplaca

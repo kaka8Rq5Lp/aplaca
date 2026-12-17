@@ -1,0 +1,16 @@
+node_modules/
+.npm-cache/
+.function-bundler/
+dist/
+.netlify/
+.netlify-home/
+.netlify-user/
+.static-deploy/
+NETLIFY-UPLOAD/
+deploy.log
+.env
+.env.*
+!.env.example
+backend/database/data.json
+backend/server.*.log
+*.tmp

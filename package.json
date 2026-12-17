@@ -1,0 +1,16 @@
+{
+  "name": "vende-local-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node backend/server.mjs",
+    "seed:test-users": "node backend/seed-test-users.mjs",
+    "build": "node scripts/build-site.mjs",
+    "dev:netlify": "netlify dev"
+  },
+  "dependencies": {
+    "@netlify/database": "latest",
+    "pg": "^8.23.1"
+  }
+}

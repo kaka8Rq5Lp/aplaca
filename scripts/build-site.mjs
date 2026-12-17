@@ -1,0 +1,17 @@
+import { cp, mkdir } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const site = join(root, 'dist');
+const adminSite = join(site, 'admin');
+await mkdir(site, { recursive: true });
+await mkdir(adminSite, { recursive: true });
+
+for (const filename of ['index.html', 'app.js', 'styles.css', 'manifest.webmanifest', 'logo.svg', 'logo-icon.svg', 'logo.png']) {
+  await cp(join(root, 'mobile', filename), join(site, filename), { force: true });
+}
+for (const filename of ['index.html', 'admin.js']) {
+  await cp(join(root, 'admin', filename), join(adminSite, filename), { force: true });
+}
+console.log('VENDE preparado para publicar em dist/.');
