@@ -184,7 +184,32 @@ function resetEmailHtml(code, link) {
       <p style="color:#94a3b8;font-size:11px;margin:16px 0 0">APlaca — vendemos por ti</p>
     </div></div>`;
 }
+async function sendBrevoApiEmail(email, code, link) {
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': process.env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      sender: { name: mailFromName, email: mailFrom },
+      to: [{ email }],
+      subject: 'APlaca — Código de recuperação',
+      htmlContent: resetEmailHtml(code, link),
+    }),
+  });
+  if (!response.ok) throw new Error(`Brevo API ${response.status}: ${(await response.text()).slice(0, 200)}`);
+}
 async function sendResetEmail(email, code, link) {
+  if (process.env.BREVO_API_KEY) {
+    try {
+      await Promise.race([
+        sendBrevoApiEmail(email, code, link),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 20000)),
+      ]);
+      return true;
+    } catch (error) {
+      console.error('Falha a enviar email de recuperação (Brevo API):', error.message);
+      return false;
+    }
+  }
   const transport = getMailTransport();
   if (!transport) {
     if (process.env.NODE_ENV !== 'production') console.log(`APlaca recuperação local (${email}): código ${code} | ${link}`);
