@@ -70,16 +70,75 @@ function showAuthForm(id) {
     for (const field of step.querySelectorAll('input')) field.disabled = true;
   }
 }
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+}
+function productImages(product) {
+  if (Array.isArray(product.images) && product.images.length) return product.images.filter(Boolean);
+  return product.image ? [product.image] : [];
+}
+function statusName(status) {
+  return ({ submetido: 'À revisão', em_revisao: 'Em revisão', publicado: 'Publicado', reservado: 'Em negociação', vendido: 'Vendido', suspenso: 'Suspenso' })[status] || status;
+}
+const publishedStatuses = ['publicado', 'reservado', 'vendido', 'suspenso'];
+async function loadProfile() {
+  const { response, result } = await request('/api/me/products');
+  const target = document.querySelector('#my-products');
+  if (!response.ok) { target.innerHTML = '<p class="muted">Não foi possível carregar os teus produtos.</p>'; return; }
+  if (!result.length) { target.innerHTML = '<p class="muted">Ainda não entregaste produtos à Placa.</p>'; return; }
+  target.innerHTML = result.map((product) => {
+    const images = productImages(product);
+    const cover = images[0];
+    const published = publishedStatuses.includes(product.status);
+    const thumbs = images.map((src, index) => `<div class="my-image"><img src="${escapeHtml(src)}" alt="Fotografia ${index + 1}"><button type="button" class="my-image-remove" data-remove-my-image="${escapeHtml(product.id)}" data-image-index="${index}" data-published="${published}" aria-label="Remover fotografia ${index + 1}">×</button></div>`).join('');
+    const hasMany = images.length > 1;
+    return `<article class="my-product"><div class="my-product-row"><div class="my-product-info">${cover ? `<img class="my-product-photo" src="${escapeHtml(cover)}" alt="">` : ''}<strong>${escapeHtml(product.title)} · ${new Intl.NumberFormat('pt-AO', { maximumFractionDigits: 0 }).format(product.price)} Kz</strong></div><div class="my-product-actions"><span class="status-pill">${escapeHtml(statusName(product.status))}</span>${hasMany ? `<button type="button" class="my-photos-toggle" data-toggle-my-images aria-expanded="false">Gerir fotos (${images.length})</button>` : ''}</div></div><div class="my-images hidden">${thumbs}</div><p class="my-product-message" role="status"></p></article>`;
+  }).join('');
+}
+document.querySelector('#my-products').addEventListener('click', (event) => {
+  const toggle = event.target.closest('[data-toggle-my-images]');
+  if (!toggle) return;
+  const list = toggle.closest('.my-product')?.querySelector('.my-images');
+  if (!list) return;
+  const collapsed = list.classList.toggle('hidden');
+  toggle.setAttribute('aria-expanded', String(!collapsed));
+  toggle.textContent = collapsed ? `Gerir fotos (${list.children.length})` : 'Ocultar fotos';
+});
+document.querySelector('#my-products').addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-remove-my-image]');
+  if (!button) return;
+  const productId = button.dataset.removeMyImage;
+  const imageIndex = button.dataset.imageIndex;
+  const published = button.dataset.published === 'true';
+  const message = button.closest('.my-product')?.querySelector('.my-product-message');
+  if (published) {
+    if (!window.confirm('Este produto já foi publicado. Queres enviar um pedido à equipa APlaca para remover esta fotografia?')) return;
+    const { response, result } = await request(`/api/me/products/${encodeURIComponent(productId)}/images/${imageIndex}/removal-request`, { method: 'POST' });
+    if (!response.ok) { if (message) message.textContent = result.error || 'Não foi possível enviar o pedido.'; return; }
+    if (message) message.textContent = result.message || 'Pedido de remoção enviado à equipa APlaca.';
+    button.disabled = true; button.textContent = '…';
+    return;
+  }
+  if (!window.confirm('Remover esta fotografia?')) return;
+  const { response, result } = await request(`/api/me/products/${encodeURIComponent(productId)}/images/${imageIndex}`, { method: 'DELETE' });
+  if (!response.ok) { if (message) message.textContent = result.error || 'Não foi possível remover.'; return; }
+  await loadProfile();
+});
 async function setUser(user) {
   const isCustomer = user?.role === 'user';
   const isAdmin = user?.role === 'admin';
   const loggedIn = Boolean(user);
-  accountSection.classList.toggle('hidden', isCustomer);
+  accountSection.classList.remove('hidden');
   publishSection.classList.toggle('hidden', !isCustomer);
   document.querySelector('#auth-forms').classList.toggle('hidden', loggedIn);
   document.querySelector('#signed-out-copy').classList.toggle('hidden', loggedIn);
+  document.querySelector('#profile-view').classList.toggle('hidden', !isCustomer);
   document.querySelector('#admin-account-view').classList.toggle('hidden', !isAdmin);
-  if (isCustomer) document.querySelector('#publish-user').textContent = user.name;
+  if (isCustomer) {
+    document.querySelector('#profile-name').textContent = user.name;
+    document.querySelector('#profile-contact').textContent = `${user.phone} · ${user.email}`;
+    await loadProfile();
+  }
   if (isAdmin) document.querySelector('#admin-account-name').textContent = user.name;
 }
 async function logout() {
@@ -177,6 +236,7 @@ publishForm.addEventListener('submit', async (event) => {
   publishImages = [];
   renderImagePreviews();
   publishMessage.textContent = 'Produto entregue à Placa. A equipa vai revê-lo antes de o publicar.';
+  await loadProfile();
 });
 function enhancePasswordFields(scope = document) {
   for (const input of scope.querySelectorAll('input[type="password"]')) {
