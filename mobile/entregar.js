@@ -200,10 +200,21 @@ function enhancePasswordFields(scope = document) {
     wrap.appendChild(button);
   }
 }
+const resetToken = new URLSearchParams(location.search).get('reset');
+document.querySelector('#reset-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const message = form.querySelector('[data-message]');
+  const values = Object.fromEntries(new FormData(form));
+  const { response, result } = await request('/api/auth/reset', { method: 'POST', body: JSON.stringify({ token: resetToken, password: values.password }) });
+  message.textContent = result.message || result.error;
+  if (response.ok) { history.replaceState({}, '', '/entregar'); setTimeout(() => showAuthForm('login-form'), 1200); }
+});
 enhancePasswordFields();
 renderImagePreviews();
 (async () => {
   const { response, result } = await request('/api/auth/me');
+  if (resetToken) { await setUser(null); showAuthForm('reset-form'); return; }
   await setUser(response.ok ? result.user : null);
   if (!response.ok) {
     showAuthForm('login-form');

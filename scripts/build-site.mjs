@@ -8,7 +8,7 @@ const adminSite = join(site, 'admin');
 await mkdir(site, { recursive: true });
 await mkdir(adminSite, { recursive: true });
 
-for (const filename of ['index.html', 'app.js', 'entregar.html', 'entregar.js', 'produtos.html', 'produtos.js', 'styles.css', 'manifest.webmanifest', 'logo.svg', 'logo-icon.svg', 'logo.png']) {
+for (const filename of ['index.html', 'app.js', 'home.js', 'entregar.html', 'entregar.js', 'produtos.html', 'produtos.js', 'styles.css', 'manifest.webmanifest', 'logo.svg', 'logo-icon.svg', 'logo.png']) {
   await cp(join(root, 'mobile', filename), join(site, filename), { force: true });
 }
 for (const filename of ['index.html', 'admin.js']) {

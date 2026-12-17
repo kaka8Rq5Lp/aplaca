@@ -329,7 +329,7 @@ async function handleRequest(req, res) {
       store.passwordResets.push({ userId: found.id, tokenHash: tokenHash(rawToken), codeHash: tokenHash(code), attempts: 0, createdAt: Date.now(), expiresAt: Date.now() + resetLifetimeMs });
       await saveStore(store);
       const base = (process.env.SITE_URL || `https://${req.headers.host || 'aplaca.onrender.com'}`).replace(/\/$/, '');
-      await sendResetEmail(found.email, code, `${base}/?reset=${encodeURIComponent(rawToken)}`);
+      await sendResetEmail(found.email, code, `${base}/entregar?reset=${encodeURIComponent(rawToken)}`);
       return send(res, 200, generic);
     }
     if (path === '/api/auth/reset-code' && method === 'POST') {
@@ -630,6 +630,7 @@ async function handleRequest(req, res) {
       '/': join(root, 'mobile', 'index.html'),
       '/index.html': join(root, 'mobile', 'index.html'),
       '/app.js': join(root, 'mobile', 'app.js'),
+      '/home.js': join(root, 'mobile', 'home.js'),
       '/entregar': join(root, 'mobile', 'entregar.html'),
       '/entregar/': join(root, 'mobile', 'entregar.html'),
       '/entregar/index.html': join(root, 'mobile', 'entregar.html'),
