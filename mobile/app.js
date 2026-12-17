@@ -199,10 +199,25 @@ for (const [formId, endpoint] of [['register-form', '/api/auth/register'], ['log
 document.querySelector('#forgot-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
+  const message = form.querySelector('[data-message]');
+  const step = form.querySelector('#forgot-code-step');
   const values = Object.fromEntries(new FormData(form));
-  const { result } = await request('/api/auth/forgot', { method: 'POST', body: JSON.stringify(values) });
-  form.querySelector('[data-message]').textContent = result.message;
-  form.reset();
+  if (!step.classList.contains('hidden')) {
+    if (values.password !== values.confirm) { message.textContent = 'As palavras-passe não coincidem.'; return; }
+    const { response, result } = await request('/api/auth/reset-code', { method: 'POST', body: JSON.stringify({ identifier: values.identifier, code: values.code, password: values.password }) });
+    message.textContent = result.message || result.error;
+    if (response.ok) {
+      form.reset(); step.classList.add('hidden');
+      setTimeout(() => showAuthForm('login-form'), 1500);
+    }
+    return;
+  }
+  const { response, result } = await request('/api/auth/forgot', { method: 'POST', body: JSON.stringify({ identifier: values.identifier }) });
+  message.textContent = result.message || result.error;
+  if (response.ok) {
+    step.classList.remove('hidden');
+    form.querySelector('input[name="code"]')?.focus();
+  }
 });
 document.querySelector('#reset-form').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -530,6 +545,30 @@ for (const link of document.querySelectorAll('a[href="#publicar"]')) {
     }
   });
 }
+
+function enhancePasswordFields(scope = document) {
+  for (const input of scope.querySelectorAll('input[type="password"]')) {
+    if (input.dataset.passwordToggle) continue;
+    input.dataset.passwordToggle = '1';
+    const wrap = document.createElement('span');
+    wrap.className = 'password-field';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'password-toggle';
+    button.textContent = 'Ver';
+    button.setAttribute('aria-label', 'Mostrar palavra-passe');
+    button.addEventListener('click', () => {
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      button.textContent = show ? 'Ocultar' : 'Ver';
+      button.setAttribute('aria-label', show ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe');
+    });
+    wrap.appendChild(button);
+  }
+}
+enhancePasswordFields();
 
 const resetToken = new URLSearchParams(location.search).get('reset');
 Promise.all([checkSession(), loadProducts()]).then(async () => {

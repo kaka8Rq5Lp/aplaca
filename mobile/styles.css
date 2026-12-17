@@ -47,3 +47,7 @@ input[type=file]{width:100%;font:14px 'DM Sans';padding:10px;border:1px dashed #
 @media(max-width:720px){.promo-slides{height:44px}.promo-location{display:none}.promo-title{max-width:38vw}}
 @media(prefers-reduced-motion:reduce){.promo-slide{transition:none}}
 .product-card.promo-highlight{outline:3px solid var(--orange);outline-offset:4px}
+.password-field{position:relative;display:block}
+.password-field input{padding-right:74px}
+.password-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--green);font:700 12px 'DM Sans';cursor:pointer;padding:6px 4px}
+.password-toggle:hover{color:var(--orange)}

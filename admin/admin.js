@@ -34,6 +34,8 @@ async function request(url, options = {}) {
 }
 function showLogin(message = '') {
   authBox.classList.remove('hidden'); dashboard.classList.add('hidden');
+  const forgot = document.querySelector('#admin-forgot'); const login = document.querySelector('#admin-login');
+  if (forgot) forgot.classList.add('hidden'); if (login) login.classList.remove('hidden');
   const err = document.querySelector('#admin-login [data-error]'); if (err) err.textContent = message;
 }
 function showDashboard(user) {
@@ -177,4 +179,62 @@ removalList.addEventListener('click', async (event) => {
   await refreshRemovals(); await refreshProducts();
 });
 function showError() { productList.innerHTML = '<div class="empty">Não foi possível carregar o painel.</div>'; }
+const adminLoginForm = document.querySelector('#admin-login');
+const adminForgotForm = document.querySelector('#admin-forgot');
+document.querySelector('#admin-forgot-toggle').addEventListener('click', () => {
+  adminLoginForm.classList.add('hidden'); adminForgotForm.classList.remove('hidden');
+  adminForgotForm.querySelector('[data-error]').textContent = '';
+  adminForgotForm.querySelector('input[name="identifier"]')?.focus();
+});
+document.querySelector('#admin-forgot-back').addEventListener('click', () => {
+  adminForgotForm.classList.add('hidden'); adminForgotForm.reset();
+  adminForgotForm.querySelector('#admin-forgot-step').classList.add('hidden');
+  adminLoginForm.classList.remove('hidden');
+});
+adminForgotForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const message = form.querySelector('[data-error]');
+  const step = form.querySelector('#admin-forgot-step');
+  const values = Object.fromEntries(new FormData(form));
+  if (!step.classList.contains('hidden')) {
+    if (values.password !== values.confirm) { message.textContent = 'As palavras-passe não coincidem.'; return; }
+    const { response, result } = await request('/api/auth/reset-code', { method: 'POST', body: JSON.stringify({ identifier: values.identifier, code: values.code, password: values.password }) });
+    message.textContent = result.message || result.error;
+    if (response.ok) {
+      form.reset(); step.classList.add('hidden');
+      setTimeout(() => { adminForgotForm.classList.add('hidden'); adminLoginForm.classList.remove('hidden'); }, 1500);
+    }
+    return;
+  }
+  const { response, result } = await request('/api/auth/forgot', { method: 'POST', body: JSON.stringify({ identifier: values.identifier }) });
+  message.textContent = result.message || result.error;
+  if (response.ok) {
+    step.classList.remove('hidden');
+    form.querySelector('input[name="code"]')?.focus();
+  }
+});
+function enhancePasswordFields(scope = document) {
+  for (const input of scope.querySelectorAll('input[type="password"]')) {
+    if (input.dataset.passwordToggle) continue;
+    input.dataset.passwordToggle = '1';
+    const wrap = document.createElement('span');
+    wrap.className = 'password-field';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'password-toggle';
+    button.textContent = 'Ver';
+    button.setAttribute('aria-label', 'Mostrar palavra-passe');
+    button.addEventListener('click', () => {
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      button.textContent = show ? 'Ocultar' : 'Ver';
+      button.setAttribute('aria-label', show ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe');
+    });
+    wrap.appendChild(button);
+  }
+}
+enhancePasswordFields();
 checkAdminSession().catch(() => showLogin('Não foi possível ligar ao servidor APlaca.'));

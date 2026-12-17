@@ -1,9 +1,10 @@
 ﻿import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { createHash, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomInt, randomUUID, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import nodemailer from 'nodemailer';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const databaseDir = join(root, 'backend', 'database');
@@ -153,6 +154,58 @@ async function startSession(req, res, store, user) {
 }
 function validPassword(password) { return typeof password === 'string' && password.length >= 11 && password.length <= 256; }
 
+const resetLifetimeMs = 10 * 60 * 1000;
+const resetCooldownMs = 60 * 1000;
+const resetMaxAttempts = 5;
+const mailFrom = process.env.SMTP_FROM || process.env.EMAIL_FROM || process.env.SMTP_USER || 'noreply@aplaca.ao';
+const mailFromName = process.env.SMTP_FROM_NAME || 'APlaca';
+let mailTransport = null;
+function getMailTransport() {
+  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
+  if (!mailTransport) {
+    mailTransport = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: false,
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    });
+  }
+  return mailTransport;
+}
+function resetEmailHtml(code, link) {
+  return `<div style="font-family:Arial,sans-serif;background:#f6f8fb;padding:24px">
+    <div style="max-width:440px;margin:auto;background:#fff;border-radius:16px;padding:28px;border:1px solid #e2e8f0">
+      <div style="font-size:20px;font-weight:800;color:#f26b21">APlaca</div>
+      <p style="color:#0e1a2b;font-size:14px;margin:18px 0 6px">O teu código de recuperação:</p>
+      <div style="font-size:34px;font-weight:800;letter-spacing:8px;color:#0e1a2b;background:#f6f8fb;border-radius:12px;text-align:center;padding:14px">${code}</div>
+      <p style="color:#6b7280;font-size:13px;margin:14px 0 0">Válido por 10 minutos. Se não pediste isto, ignora este email.</p>
+      <p style="margin:18px 0 0"><a href="${link}" style="color:#f26b21;font-weight:700;font-size:13px">Ou define a palavra-passe por aqui</a></p>
+      <p style="color:#94a3b8;font-size:11px;margin:16px 0 0">APlaca — vendemos por ti</p>
+    </div></div>`;
+}
+async function sendResetEmail(email, code, link) {
+  const transport = getMailTransport();
+  if (!transport) {
+    if (process.env.NODE_ENV !== 'production') console.log(`APlaca recuperação local (${email}): código ${code} | ${link}`);
+    return false;
+  }
+  try {
+    await Promise.race([
+      transport.sendMail({
+        from: { name: mailFromName, address: mailFrom },
+        to: email,
+        subject: 'APlaca — Código de recuperação',
+        html: resetEmailHtml(code, link),
+      }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 20000)),
+    ]);
+    return true;
+  } catch (error) {
+    console.error('Falha a enviar email de recuperação:', error.message);
+    return false;
+  }
+}
+
 async function registerUser(store, input, role = 'user') {
   const name = cleanText(input.name, 100);
   const phone = normalizePhone(input.phone);
@@ -233,14 +286,40 @@ async function handleRequest(req, res) {
       const identifier = cleanText(input.identifier, 254);
       const email = normalizeEmail(identifier); const phone = normalizePhone(identifier);
       const found = store.users.find((item) => item.email === email || item.phone === phone);
-      if (found) {
-        const rawToken = randomBytes(32).toString('base64url');
-        store.passwordResets = store.passwordResets.filter((item) => item.userId !== found.id);
-        store.passwordResets.push({ userId: found.id, tokenHash: tokenHash(rawToken), expiresAt: Date.now() + 60 * 60 * 1000 });
+      const generic = { message: 'Se existir uma conta com esses dados, enviámos um código de 6 dígitos para o email associado. Verifica a caixa de entrada e o spam.' };
+      if (!found) return send(res, 200, generic);
+      const recent = store.passwordResets.find((item) => item.userId === found.id && item.createdAt && Date.now() - item.createdAt < resetCooldownMs);
+      if (recent) return send(res, 200, generic);
+      const rawToken = randomBytes(32).toString('base64url');
+      const code = String(randomInt(100000, 1000000));
+      store.passwordResets = store.passwordResets.filter((item) => item.userId !== found.id);
+      store.passwordResets.push({ userId: found.id, tokenHash: tokenHash(rawToken), codeHash: tokenHash(code), attempts: 0, createdAt: Date.now(), expiresAt: Date.now() + resetLifetimeMs });
+      await saveStore(store);
+      const base = (process.env.SITE_URL || `https://${req.headers.host || 'aplaca.onrender.com'}`).replace(/\/$/, '');
+      await sendResetEmail(found.email, code, `${base}/?reset=${encodeURIComponent(rawToken)}`);
+      return send(res, 200, generic);
+    }
+    if (path === '/api/auth/reset-code' && method === 'POST') {
+      const input = await body(req);
+      const identifier = cleanText(input.identifier, 254);
+      const email = normalizeEmail(identifier); const phone = normalizePhone(identifier);
+      const code = cleanText(input.code, 12).replace(/\D/g, '');
+      const target = store.users.find((item) => item.email === email || item.phone === phone);
+      const reset = target && store.passwordResets.find((item) => item.userId === target.id && item.expiresAt > Date.now());
+      if (!target || !reset || !reset.codeHash) return send(res, 400, { error: 'Código inválido ou expirado. Pede um novo código.' });
+      if ((reset.attempts || 0) >= resetMaxAttempts) return send(res, 429, { error: 'Demasiadas tentativas. Pede um novo código.' });
+      if (!validPassword(input.password)) return send(res, 400, { error: 'A palavra-passe precisa de pelo menos 11 caracteres.' });
+      if (!code || tokenHash(code) !== reset.codeHash) {
+        reset.attempts = (reset.attempts || 0) + 1;
         await saveStore(store);
-        if (process.env.NODE_ENV !== 'production') console.log(`APlaca recuperação local (${found.email}): http://127.0.0.1:${port}/?reset=${rawToken}`);
+        return send(res, 400, { error: 'Código inválido ou expirado. Pede um novo código.' });
       }
-      return send(res, 200, { message: 'Se existir uma conta com esses dados, serão enviadas instruções. No modo local, consulta o terminal do servidor.' });
+      const credentials = await hashPassword(input.password);
+      target.passwordSalt = credentials.salt; target.passwordHash = credentials.hash;
+      store.passwordResets = store.passwordResets.filter((item) => item.userId !== target.id);
+      store.sessions = store.sessions.filter((item) => item.userId !== target.id);
+      await saveStore(store); clearSessionCookie(req, res);
+      return send(res, 200, { message: 'Palavra-passe alterada. Inicia sessão com a nova palavra-passe.' });
     }
     if (path === '/api/auth/reset' && method === 'POST') {
       const input = await body(req);
