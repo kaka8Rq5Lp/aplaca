@@ -80,6 +80,12 @@ function galleryHtml(product) {
 }
 function showAuthForm(id) {
   document.querySelectorAll('#auth-forms form').forEach((form) => form.classList.toggle('hidden', form.id !== id));
+  const forgot = document.querySelector('#forgot-form');
+  if (forgot && id !== 'forgot-form') {
+    const step = forgot.querySelector('#forgot-code-step');
+    forgot.reset(); step.classList.add('hidden');
+    for (const field of step.querySelectorAll('input')) field.disabled = true;
+  }
 }
 function statusName(status) {
   return ({ submetido: 'À revisão', em_revisao: 'Em revisão', publicado: 'Publicado', reservado: 'Em negociação', vendido: 'Vendido', suspenso: 'Suspenso' })[status] || status;
@@ -208,14 +214,17 @@ document.querySelector('#forgot-form').addEventListener('submit', async (event) 
     message.textContent = result.message || result.error;
     if (response.ok) {
       form.reset(); step.classList.add('hidden');
+      for (const field of step.querySelectorAll('input')) field.disabled = true;
       setTimeout(() => showAuthForm('login-form'), 1500);
     }
     return;
   }
+  for (const field of step.querySelectorAll('input')) field.disabled = true;
   const { response, result } = await request('/api/auth/forgot', { method: 'POST', body: JSON.stringify({ identifier: values.identifier }) });
   message.textContent = result.message || result.error;
   if (response.ok) {
     step.classList.remove('hidden');
+    for (const field of step.querySelectorAll('input')) field.disabled = false;
     form.querySelector('input[name="code"]')?.focus();
   }
 });

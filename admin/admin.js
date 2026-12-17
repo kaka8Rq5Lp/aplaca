@@ -188,7 +188,9 @@ document.querySelector('#admin-forgot-toggle').addEventListener('click', () => {
 });
 document.querySelector('#admin-forgot-back').addEventListener('click', () => {
   adminForgotForm.classList.add('hidden'); adminForgotForm.reset();
-  adminForgotForm.querySelector('#admin-forgot-step').classList.add('hidden');
+  const step = adminForgotForm.querySelector('#admin-forgot-step');
+  step.classList.add('hidden');
+  for (const field of step.querySelectorAll('input')) field.disabled = true;
   adminLoginForm.classList.remove('hidden');
 });
 adminForgotForm.addEventListener('submit', async (event) => {
@@ -203,14 +205,17 @@ adminForgotForm.addEventListener('submit', async (event) => {
     message.textContent = result.message || result.error;
     if (response.ok) {
       form.reset(); step.classList.add('hidden');
+      for (const field of step.querySelectorAll('input')) field.disabled = true;
       setTimeout(() => { adminForgotForm.classList.add('hidden'); adminLoginForm.classList.remove('hidden'); }, 1500);
     }
     return;
   }
+  for (const field of step.querySelectorAll('input')) field.disabled = true;
   const { response, result } = await request('/api/auth/forgot', { method: 'POST', body: JSON.stringify({ identifier: values.identifier }) });
   message.textContent = result.message || result.error;
   if (response.ok) {
     step.classList.remove('hidden');
+    for (const field of step.querySelectorAll('input')) field.disabled = false;
     form.querySelector('input[name="code"]')?.focus();
   }
 });
