@@ -281,9 +281,11 @@ for (const link of document.querySelectorAll('a[href="#feed"]')) {
     const feed = document.querySelector('#feed');
     if (!feed) return;
     const rect = feed.getBoundingClientRect();
+    const headerHeight = (promoBar?.offsetHeight || 0) + (document.querySelector('.topbar')?.offsetHeight || 0);
     const margin = 12;
-    const centered = window.scrollY + rect.top - Math.max(margin, (window.innerHeight - rect.height) / 2);
-    const top = rect.height > window.innerHeight - margin * 2 ? window.scrollY + rect.top - margin : Math.max(0, centered);
+    const available = window.innerHeight - headerHeight;
+    const centered = window.scrollY + rect.top - headerHeight - Math.max(margin, (available - rect.height) / 2);
+    const top = rect.height > available - margin * 2 ? window.scrollY + rect.top - headerHeight - margin : Math.max(0, centered);
     window.scrollTo({ top, behavior: 'smooth' });
     history.replaceState(null, '', '#feed');
   });

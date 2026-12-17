@@ -86,3 +86,7 @@ body.home .product-card .muted{display:-webkit-box;-webkit-line-clamp:2;-webkit-
 body.home .product-card .price{font-size:17px}
 body.home .product-card .button{margin-top:2px}
 }
+
+.promo-bar{position:sticky;top:0;z-index:110}
+.topbar{position:sticky;top:46px;z-index:105}
+@media(max-width:720px){.topbar{top:44px}}
