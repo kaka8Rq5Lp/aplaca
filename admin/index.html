@@ -20,8 +20,16 @@
     </section>
     <section id="admin-dashboard" class="hidden">
       <div class="admin-title"><div><p class="eyebrow">EQUIPA APlaca</p><h1>Operações</h1><p id="admin-identity" class="admin-session"></p></div><div class="admin-actions-top"><button id="refresh" class="button">Atualizar</button><button id="admin-logout" class="secondary-button">Terminar sessão</button></div></div>
-      <nav class="admin-tabs"><button class="active" data-admin-tab="products">Produtos</button><button data-admin-tab="removals">Remoções de fotos</button><button data-admin-tab="opportunities">Procura e oportunidades</button><button data-admin-tab="leads">Leads</button></nav>
+      <nav class="admin-tabs"><button class="active" data-admin-tab="products">Produtos</button><button data-admin-tab="promo">Barra promocional</button><button data-admin-tab="removals">Remoções de fotos</button><button data-admin-tab="opportunities">Procura e oportunidades</button><button data-admin-tab="leads">Leads</button></nav>
       <section id="products-section"><div class="notice"><strong>Regra de fecho:</strong> interesse não é venda. Só concluir depois de confirmar pagamento <em>e</em> entrega.</div><div id="admin-list" class="admin-list">A carregar...</div></section>
+      <section id="promo-section" class="hidden">
+        <div class="notice"><strong>Barra promocional:</strong> este texto aparece na barra laranja no topo da app. Usa <code>**texto**</code> para pôr em negrito.</div>
+        <form id="promo-form" class="opportunity-form" style="max-width:620px">
+          <p class="eyebrow">BARRA DO TOPO</p><h2>Mensagem publicitária</h2>
+          <label>Texto da barra<input name="promoText" maxlength="220" required placeholder="Ex.: Promoção imperdível · **30% OFF** com o código **APLACA30**"><small>Máximo 220 caracteres. Usa **texto** para negrito.</small></label>
+          <button class="button">Guardar mensagem</button><p id="promo-message" class="form-message" role="status"></p>
+        </form>
+      </section>
       <section id="opportunities-section" class="hidden">
         <div class="notice"><strong>Mercado ativo:</strong> Angola · valores em Kz. Regista sinais agregados de procura ou pedidos recebidos pela APlaca.</div>
         <div id="opportunity-stats" class="opportunity-stats"></div>

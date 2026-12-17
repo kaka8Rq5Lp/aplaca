@@ -95,7 +95,13 @@ async function refreshRemovals() {
     return `<article class="admin-card"><div><span class="status">${esc(labels[item.status] || item.status)}</span>${photo}<h2>${esc(item.productTitle)}</h2><p class="muted">${esc(item.ownerName)} · Fotografia ${position}</p><p class="muted">Pedido em ${new Date(item.createdAt).toLocaleString('pt-AO')}</p></div><div class="admin-actions">${pending ? `<button class="primary" data-removal-action="approve" data-id="${esc(item.id)}">Aprovar remoção</button><button data-removal-action="reject" data-id="${esc(item.id)}">Recusar</button>` : ''}</div></article>`;
   }).join('');
 }
-async function refreshAll() { await Promise.all([refreshProducts(), refreshOpportunities(), refreshLeads(), refreshRemovals()]); }
+async function refreshSettings() {
+  const { response, result } = await request('/api/admin/settings');
+  if (response.status === 401 || response.status === 403) { showLogin('A sessão administrativa terminou. Entra novamente.'); return; }
+  const input = document.querySelector('#promo-form input[name="promoText"]');
+  if (response.ok && input) input.value = result.promoText || '';
+}
+async function refreshAll() { await Promise.all([refreshProducts(), refreshOpportunities(), refreshLeads(), refreshRemovals(), refreshSettings()]); }
 async function checkAdminSession() {
   const [{ response, result }, { result: setup }] = await Promise.all([request('/api/auth/me'), request('/api/auth/admin-setup')]);
   document.querySelector('#bootstrap-box').classList.toggle('hidden', !setup.available);
@@ -120,12 +126,23 @@ for (const tab of document.querySelectorAll('[data-admin-tab]')) tab.addEventLis
   const selected = tab.dataset.adminTab;
   document.querySelectorAll('[data-admin-tab]').forEach((item) => item.classList.toggle('active', item === tab));
   document.querySelector('#products-section').classList.toggle('hidden', selected !== 'products');
+  document.querySelector('#promo-section').classList.toggle('hidden', selected !== 'promo');
   document.querySelector('#removals-section').classList.toggle('hidden', selected !== 'removals');
   document.querySelector('#opportunities-section').classList.toggle('hidden', selected !== 'opportunities');
   document.querySelector('#leads-section').classList.toggle('hidden', selected !== 'leads');
+  if (selected === 'promo') await refreshSettings();
   if (selected === 'removals') await refreshRemovals();
   if (selected === 'opportunities') await refreshOpportunities();
   if (selected === 'leads') await refreshLeads();
+});
+document.querySelector('#promo-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget; const message = document.querySelector('#promo-message');
+  const values = Object.fromEntries(new FormData(form));
+  const { response, result } = await request('/api/admin/settings', { method: 'POST', body: JSON.stringify(values) });
+  if (!response.ok) { message.textContent = result.error || 'Não foi possível guardar.'; return; }
+  form.querySelector('input[name="promoText"]').value = result.promoText || '';
+  message.textContent = 'Mensagem guardada. Já aparece na barra do topo da app.';
 });
 document.querySelector('#opportunity-form').addEventListener('submit', async (event) => {
   event.preventDefault(); const form = event.currentTarget; const message = document.querySelector('#opportunity-message');

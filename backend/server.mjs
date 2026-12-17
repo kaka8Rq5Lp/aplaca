@@ -25,12 +25,12 @@ async function readStore(lock = false) {
   }
   try {
     const data = JSON.parse(await readFile(databaseFile, 'utf8'));
-    data.products ||= []; data.interests ||= []; data.opportunities ||= []; data.leads ||= []; data.users ||= []; data.sessions ||= []; data.passwordResets ||= []; data.imageRemovalRequests ||= [];
+    data.products ||= []; data.interests ||= []; data.opportunities ||= []; data.leads ||= []; data.users ||= []; data.sessions ||= []; data.passwordResets ||= []; data.imageRemovalRequests ||= []; data.settings ||= {};
     return data;
   }
   catch (error) {
     if (error.code !== 'ENOENT') throw error;
-    const initial = { products: [], interests: [], opportunities: [], leads: [], users: [], sessions: [], passwordResets: [], imageRemovalRequests: [] };
+    const initial = { products: [], interests: [], opportunities: [], leads: [], users: [], sessions: [], passwordResets: [], imageRemovalRequests: [], settings: {} };
     await saveStore(initial);
     return initial;
   }
@@ -80,6 +80,11 @@ async function body(req) {
 
 function cleanText(value, max = 300) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
+}
+
+const defaultPromoText = 'Promoção imperdível · **30% OFF** com o código **APLACA30**';
+function publicSettings(store) {
+  return { promoText: store.settings?.promoText || defaultPromoText };
 }
 
 function cleanImage(value, maxLength = 4_000_000) {
@@ -406,6 +411,9 @@ async function handleRequest(req, res) {
       await saveStore(store);
       return send(res, 201, { request, message: 'Pedido de remoção enviado à equipa APlaca.' });
     }
+    if (path === '/api/settings' && method === 'GET') {
+      return send(res, 200, publicSettings(store));
+    }
     if (path === '/api/products' && method === 'GET') {
       return send(res, 200, store.products.filter((p) => p.status === 'publicado'));
     }
@@ -471,6 +479,15 @@ async function handleRequest(req, res) {
     if (path.startsWith('/api/admin/')) {
       if (!user) return send(res, 401, { error: 'Entra com uma conta de administrador.' });
       if (user.role !== 'admin') return send(res, 403, { error: 'Esta área é exclusiva da equipa APlaca.' });
+    }
+    if (path === '/api/admin/settings' && method === 'GET') return send(res, 200, publicSettings(store));
+    if (path === '/api/admin/settings' && method === 'POST') {
+      const input = await body(req);
+      const promoText = cleanText(input.promoText, 220).replace(/\s+/g, ' ');
+      store.settings ||= {};
+      store.settings.promoText = promoText || defaultPromoText;
+      await saveStore(store);
+      return send(res, 200, publicSettings(store));
     }
     if (path === '/api/admin/products' && method === 'GET') return send(res, 200, store.products);
     if (path === '/api/admin/image-removals' && method === 'GET') {

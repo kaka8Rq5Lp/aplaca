@@ -279,6 +279,16 @@ if (promoBar && promoSlides) {
     setTimeout(() => card.classList.remove('promo-highlight'), 1800);
   });
 }
+function formatPromoText(text) {
+  return escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+}
+async function loadPromoSettings() {
+  try {
+    const { response, result } = await request('/api/settings');
+    const slide = document.querySelector('#promo-slide-promo');
+    if (response.ok && slide && result.promoText) slide.innerHTML = formatPromoText(result.promoText);
+  } catch {}
+}
 function renderPromo(products) {
   if (!promoSlides) return;
   const items = (products || []).filter((product) => productImages(product).length).slice(0, 8);
@@ -580,7 +590,7 @@ function enhancePasswordFields(scope = document) {
 enhancePasswordFields();
 
 const resetToken = new URLSearchParams(location.search).get('reset');
-Promise.all([checkSession(), loadProducts()]).then(async () => {
+Promise.all([checkSession(), loadProducts(), loadPromoSettings()]).then(async () => {
   if (resetToken) {
     await setUser(null);
     showAuthForm('reset-form');

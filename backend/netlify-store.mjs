@@ -17,6 +17,7 @@ function normalizeStore(value = {}) {
   value.sessions ||= [];
   value.passwordResets ||= [];
   value.imageRemovalRequests ||= [];
+  value.settings ||= {};
   return value;
 }
 
