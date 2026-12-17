@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import nodemailer from 'nodemailer';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+try { process.loadEnvFile(join(root, '.env')); } catch {}
 const databaseDir = join(root, 'backend', 'database');
 const databaseFile = join(databaseDir, 'data.json');
 const port = Number(process.env.PORT || 4173);
