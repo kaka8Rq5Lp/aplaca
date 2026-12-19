@@ -102,6 +102,8 @@ body.promo-v2 .promo-slide-product::after{content:"";position:absolute;inset:0;b
 body.promo-v2 .promo-slide-product > *{position:relative;z-index:1}
 body.promo-v2 .promo-thumb{position:absolute;top:5px;right:10px;width:40%;height:calc(100% - 10px);border:1px solid rgba(255,255,255,.1);border-radius:10px;object-fit:contain;object-position:center;opacity:1;z-index:0;box-shadow:0 8px 18px rgba(0,0,0,.35);background:#0b1524;padding:4px;transform-origin:right center;transition:transform .35s cubic-bezier(.22,.61,.36,1),box-shadow .35s ease}
 body.promo-v2 .promo-slide-product:hover .promo-thumb,body.promo-v2 .promo-slide-product:focus-visible .promo-thumb,body.promo-v2 .promo-slide-product:active .promo-thumb{transform:scale(1.14);box-shadow:0 12px 26px rgba(0,0,0,.5)}
+body.promo-v2 .promo-slide-product.active .promo-thumb{animation:promoZoom 4s cubic-bezier(.22,.61,.36,1) forwards}
+@keyframes promoZoom{from{transform:scale(1)}to{transform:scale(1.18)}}
 body.promo-v2 .promo-tag{display:inline-flex;align-items:center;gap:6px;background:rgba(242,107,33,.16);border:1px solid rgba(242,107,33,.45);color:#ffb27a;font-size:10px;padding:4px 9px}
 body.promo-v2 .promo-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 3px rgba(242,107,33,.22)}
 body.promo-v2 .promo-title{max-width:26vw;font-size:14px;text-shadow:0 1px 10px rgba(0,0,0,.4)}
@@ -125,5 +127,5 @@ body.promo-v2 .topbar{top:58px}
 body.promo-v2 .promo-slide,body.promo-v2 .promo-slide.active,body.promo-v2 .promo-slide.leaving{transition:none}
 body.promo-v2 .promo-slide.leaving{visibility:hidden}
 body.promo-v2 .promo-slide-promo{animation:none}
-body.promo-v2 .promo-thumb,body.promo-v2 .promo-slide-product:hover .promo-thumb,body.promo-v2 .promo-slide-product:focus-visible .promo-thumb,body.promo-v2 .promo-slide-product:active .promo-thumb{transition:none;transform:none}
+body.promo-v2 .promo-thumb,body.promo-v2 .promo-slide-product:hover .promo-thumb,body.promo-v2 .promo-slide-product:focus-visible .promo-thumb,body.promo-v2 .promo-slide-product:active .promo-thumb,body.promo-v2 .promo-slide-product.active .promo-thumb{transition:none;transform:none;animation:none}
 }
