@@ -92,7 +92,9 @@ body.home .product-card .button{margin-top:2px}
 @media(max-width:720px){.topbar{top:44px}}
 body.promo-v2 .promo-bar{background:linear-gradient(90deg,#0b1524,#0e1a2b);border-bottom:1px solid rgba(255,255,255,.08);box-shadow:0 8px 24px rgba(8,13,22,.28)}
 body.promo-v2 .promo-slides{height:58px}
-body.promo-v2 .promo-slide{gap:10px;padding:0 18px}
+body.promo-v2 .promo-slide{gap:10px;padding:0 18px;opacity:1;transform:translateX(100%);visibility:hidden;transition:transform .5s cubic-bezier(.22,.61,.36,1)}
+body.promo-v2 .promo-slide.active{transform:translateX(0);visibility:visible}
+body.promo-v2 .promo-slide.leaving{transform:translateX(-100%);visibility:visible}
 body.promo-v2 .promo-slide-promo{background:linear-gradient(110deg,#f26b21 0%,#ff9a3c 45%,#f26b21 100%);background-size:220% 100%;animation:promoShine 7s linear infinite;font:800 13px/1.25 'DM Sans';letter-spacing:.2px;padding:0 20px;text-shadow:0 1px 8px rgba(120,45,0,.35)}
 @keyframes promoShine{0%{background-position:0% 50%}100%{background-position:220% 50%}}
 body.promo-v2 .promo-slide-product{justify-content:flex-start;overflow:hidden;padding:0 0 0 18px;background:linear-gradient(100deg,#0e1a2b 0%,#16283f 55%,#1b3049 100%)}
@@ -119,6 +121,8 @@ body.promo-v2 .promo-slide-promo{font-size:12px;padding:0 14px}
 body.promo-v2 .topbar{top:54px}
 }
 @media(prefers-reduced-motion:reduce){
+body.promo-v2 .promo-slide,body.promo-v2 .promo-slide.active,body.promo-v2 .promo-slide.leaving{transition:none}
+body.promo-v2 .promo-slide.leaving{visibility:hidden}
 body.promo-v2 .promo-slide-promo{animation:none}
 body.promo-v2 .promo-thumb,body.promo-v2 .promo-slide-product.active .promo-thumb{transition:none;transform:none}
 }

@@ -30,12 +30,21 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
 let promoIndex = 0;
 let promoTimer = null;
 let promoPaused = false;
+let promoLeaveTimer = null;
 function setPromoSlide(index) {
   if (!promoSlides) return;
   const slides = [...promoSlides.children];
   if (!slides.length) return;
+  const previous = slides[promoIndex];
   promoIndex = (index + slides.length) % slides.length;
-  slides.forEach((slide, i) => slide.classList.toggle('active', i === promoIndex));
+  const current = slides[promoIndex];
+  clearTimeout(promoLeaveTimer);
+  slides.forEach((slide) => {
+    if (slide === current) { slide.classList.remove('leaving'); slide.classList.add('active'); }
+    else if (slide === previous && previous.classList.contains('active')) { slide.classList.remove('active'); slide.classList.add('leaving'); }
+    else { slide.classList.remove('active', 'leaving'); }
+  });
+  promoLeaveTimer = setTimeout(() => slides.forEach((slide) => slide.classList.remove('leaving')), 520);
 }
 function startPromoRotation() {
   clearInterval(promoTimer);
