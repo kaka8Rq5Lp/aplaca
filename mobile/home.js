@@ -68,7 +68,7 @@ if (promoBar && promoSlides) {
 }
 function renderPromo(products) {
   if (!promoSlides) return;
-  const items = (products || []).filter((product) => productImages(product).length).slice(0, 8);
+  const items = (products || []).filter((product) => product.featured && productImages(product).length).slice(0, 8);
   if (!items.length) return;
   promoSlides.querySelectorAll('.promo-slide-product').forEach((slide) => slide.remove());
   for (const product of items) {

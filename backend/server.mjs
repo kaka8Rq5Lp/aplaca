@@ -432,7 +432,7 @@ async function handleRequest(req, res) {
       const product = {
         id: randomUUID(), ownerId: user.id, title, description: cleanText(input.description, 1200),
         price, currency: 'AOA', location, ownerName: user.name, image: images[0], images,
-        status: 'submetido', paymentConfirmed: false, deliveryConfirmed: false,
+        status: 'submetido', paymentConfirmed: false, deliveryConfirmed: false, featured: false,
         createdAt: new Date().toISOString(),
       };
       store.products.unshift(product);
@@ -600,7 +600,7 @@ async function handleRequest(req, res) {
       return send(res, 200, opportunity);
     }
 
-    const adminMatch = path.match(/^\/api\/admin\/products\/([^/]+)\/(publish|payment|delivery|complete)$/);
+    const adminMatch = path.match(/^\/api\/admin\/products\/([^/]+)\/(publish|payment|delivery|complete|feature)$/);
     if (adminMatch && method === 'POST') {
       const product = store.products.find((p) => p.id === adminMatch[1]);
       if (!product) return send(res, 404, { error: 'Produto não encontrado.' });
@@ -608,6 +608,10 @@ async function handleRequest(req, res) {
       if (action === 'publish') {
         if (product.status !== 'submetido') return send(res, 409, { error: 'Só produtos submetidos podem ser publicados.' });
         product.status = 'publicado';
+      } else if (action === 'feature') {
+        const input = await body(req);
+        if (typeof input.featured !== 'boolean') return send(res, 400, { error: 'Indica se o produto deve estar em destaque.' });
+        product.featured = input.featured;
       } else if (action === 'payment') {
         product.paymentConfirmed = true;
         product.paymentConfirmedAt = new Date().toISOString();

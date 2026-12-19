@@ -47,7 +47,7 @@ async function refreshProducts() {
   const { response, result: products } = await request('/api/admin/products');
   if (response.status === 401 || response.status === 403) { showLogin(response.status === 403 ? 'Esta área é exclusiva da equipa APlaca.' : 'A sessão terminou. Entra novamente.'); return; }
   if (!products.length) { productList.innerHTML = '<div class="empty">Ainda não recebemos produtos. Os novos envios aparecem aqui.</div>'; return; }
-  productList.innerHTML = products.map((p) => `<article class="admin-card"><div><span class="status">${productLabel(p)}</span>${adminGallery(p)}<h2>${esc(p.title)}</h2><p class="muted">${esc(p.ownerName)} · ${esc(p.location)} · ${currency.format(p.price)} Kz</p><p class="muted">Pagamento: ${p.paymentConfirmed ? 'confirmado' : 'pendente'} · Entrega: ${p.deliveryConfirmed ? 'confirmada' : 'pendente'}</p>${p.description ? `<p>${esc(p.description)}</p>` : ''}</div><div class="admin-actions">${p.status === 'submetido' ? `<button class="primary" data-product-action="publish" data-id="${esc(p.id)}">Publicar</button>` : ''}${p.status !== 'vendido' ? `<button data-product-action="payment" data-id="${esc(p.id)}">Confirmar pagamento</button><button data-product-action="delivery" data-id="${esc(p.id)}">Confirmar entrega</button><button class="primary" data-product-action="complete" data-id="${esc(p.id)}">Concluir venda</button>` : '<strong class="status">Venda concluída</strong>'}<button class="danger" data-product-action="delete" data-id="${esc(p.id)}">Eliminar</button></div></article>`).join('');
+  productList.innerHTML = products.map((p) => `<article class="admin-card"><div><span class="status">${productLabel(p)}</span>${p.featured ? '<span class="status featured">Em destaque</span>' : ''}${adminGallery(p)}<h2>${esc(p.title)}</h2><p class="muted">${esc(p.ownerName)} · ${esc(p.location)} · ${currency.format(p.price)} Kz</p><p class="muted">Pagamento: ${p.paymentConfirmed ? 'confirmado' : 'pendente'} · Entrega: ${p.deliveryConfirmed ? 'confirmada' : 'pendente'}</p>${p.description ? `<p>${esc(p.description)}</p>` : ''}</div><div class="admin-actions">${p.status === 'submetido' ? `<button class="primary" data-product-action="publish" data-id="${esc(p.id)}">Publicar</button>` : ''}${p.status === 'publicado' ? `<button class="${p.featured ? '' : 'feature'}" data-product-action="feature" data-id="${esc(p.id)}" data-featured="${p.featured ? 'true' : 'false'}">${p.featured ? 'Remover destaque' : 'Pôr em destaque'}</button>` : ''}${p.status !== 'vendido' ? `<button data-product-action="payment" data-id="${esc(p.id)}">Confirmar pagamento</button><button data-product-action="delivery" data-id="${esc(p.id)}">Confirmar entrega</button><button class="primary" data-product-action="complete" data-id="${esc(p.id)}">Concluir venda</button>` : '<strong class="status">Venda concluída</strong>'}<button class="danger" data-product-action="delete" data-id="${esc(p.id)}">Eliminar</button></div></article>`).join('');
 }
 async function refreshOpportunities() {
   const { response, result: opportunities } = await request('/api/admin/opportunities');
@@ -164,12 +164,14 @@ productList.addEventListener('click', (event) => {
 productList.addEventListener('click', async (event) => {
   const button = event.target.closest('[data-product-action]'); if (!button) return;
   const action = button.dataset.productAction;
-  const labels = { publish: 'publicar este produto', payment: 'registar o pagamento como confirmado', delivery: 'registar a entrega como confirmada', complete: 'concluir esta venda', delete: 'eliminar este produto' };
+  const labels = { publish: 'publicar este produto', feature: button.dataset.featured === 'true' ? 'remover este produto dos destaques' : 'pôr este produto em destaque', payment: 'registar o pagamento como confirmado', delivery: 'registar a entrega como confirmada', complete: 'concluir esta venda', delete: 'eliminar este produto' };
   if (!window.confirm(`Queres ${labels[action]}?`)) return;
   const url = action === 'delete'
     ? `/api/admin/products/${encodeURIComponent(button.dataset.id)}`
     : `/api/admin/products/${encodeURIComponent(button.dataset.id)}/${action}`;
-  const { response, result } = await request(url, { method: action === 'delete' ? 'DELETE' : 'POST' });
+  const options = { method: action === 'delete' ? 'DELETE' : 'POST' };
+  if (action === 'feature') options.body = JSON.stringify({ featured: button.dataset.featured !== 'true' });
+  const { response, result } = await request(url, options);
   if (!response.ok) window.alert(result.error || 'Não foi possível atualizar.');
   await refreshProducts();
 });
