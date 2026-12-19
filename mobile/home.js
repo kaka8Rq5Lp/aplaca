@@ -299,5 +299,17 @@ for (const link of document.querySelectorAll('a[href="#feed"]')) {
     history.replaceState(null, '', '#feed');
   });
 }
+async function loadSessionLink() {
+  try {
+    const { response, result } = await request('/api/auth/me');
+    const link = document.querySelector('#login-link');
+    if (!response.ok || !link) return;
+    const label = link.querySelector('span');
+    if (label) label.textContent = 'Conta';
+    link.setAttribute('aria-label', `Conta de ${result.user.name}`);
+    link.title = `Conta de ${result.user.name}`;
+  } catch {}
+}
 loadPromoSettings();
 loadProducts();
+loadSessionLink();
