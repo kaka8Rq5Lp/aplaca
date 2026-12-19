@@ -98,10 +98,10 @@ body.promo-v2 .promo-slide.leaving{transform:translateX(-100%);visibility:visibl
 body.promo-v2 .promo-slide-promo{background:linear-gradient(110deg,#f26b21 0%,#ff9a3c 45%,#f26b21 100%);background-size:220% 100%;animation:promoShine 7s linear infinite;font:800 13px/1.25 'DM Sans';letter-spacing:.2px;padding:0 20px;text-shadow:0 1px 8px rgba(120,45,0,.35)}
 @keyframes promoShine{0%{background-position:0% 50%}100%{background-position:220% 50%}}
 body.promo-v2 .promo-slide-product{justify-content:flex-start;overflow:hidden;padding:0 0 0 18px;background:linear-gradient(100deg,#0e1a2b 0%,#16283f 55%,#1b3049 100%)}
-body.promo-v2 .promo-slide-product::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0e1a2b 0%,#0e1a2b 28%,rgba(14,26,43,.8) 46%,rgba(14,26,43,.25) 66%,rgba(14,26,43,0) 82%);z-index:0;pointer-events:none}
+body.promo-v2 .promo-slide-product::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0e1a2b 0%,#0e1a2b 34%,rgba(14,26,43,.88) 48%,rgba(14,26,43,0) 58%);z-index:0;pointer-events:none}
 body.promo-v2 .promo-slide-product > *{position:relative;z-index:1}
-body.promo-v2 .promo-thumb{position:absolute;top:0;right:0;width:46%;height:100%;border:0;border-radius:0;object-fit:cover;object-position:center;opacity:1;z-index:0;box-shadow:none;background:#16283f;transform:scale(1.02);transition:transform 6s ease;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 26%);mask-image:linear-gradient(90deg,transparent 0%,#000 26%)}
-body.promo-v2 .promo-slide-product.active .promo-thumb{transform:scale(1.12)}
+body.promo-v2 .promo-thumb{position:absolute;top:5px;right:10px;width:40%;height:calc(100% - 10px);border:1px solid rgba(255,255,255,.1);border-radius:10px;object-fit:contain;object-position:center;opacity:1;z-index:0;box-shadow:0 8px 18px rgba(0,0,0,.35);background:#0b1524;padding:4px;transform-origin:right center;transition:transform .35s cubic-bezier(.22,.61,.36,1),box-shadow .35s ease}
+body.promo-v2 .promo-slide-product:hover .promo-thumb,body.promo-v2 .promo-slide-product:focus-visible .promo-thumb,body.promo-v2 .promo-slide-product:active .promo-thumb{transform:scale(1.14);box-shadow:0 12px 26px rgba(0,0,0,.5)}
 body.promo-v2 .promo-tag{display:inline-flex;align-items:center;gap:6px;background:rgba(242,107,33,.16);border:1px solid rgba(242,107,33,.45);color:#ffb27a;font-size:10px;padding:4px 9px}
 body.promo-v2 .promo-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 3px rgba(242,107,33,.22)}
 body.promo-v2 .promo-title{max-width:26vw;font-size:14px;text-shadow:0 1px 10px rgba(0,0,0,.4)}
@@ -111,11 +111,12 @@ body.promo-v2 .topbar{top:64px}
 @media(max-width:720px){
 body.promo-v2 .promo-slides{height:58px}
 body.promo-v2 .promo-slide{padding:0 14px}
-body.promo-v2 .promo-slide-product{padding-left:14px}
-body.promo-v2 .promo-thumb{width:44%;opacity:1;transform:none;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 30%);mask-image:linear-gradient(90deg,transparent 0%,#000 30%)}
-body.promo-v2 .promo-slide-product::after{background:linear-gradient(90deg,rgba(14,26,43,.98) 0%,rgba(14,26,43,.92) 44%,rgba(14,26,43,.45) 64%,rgba(14,26,43,0) 80%)}
+body.promo-v2 .promo-slide-product{gap:8px;padding-left:12px}
+body.promo-v2 .promo-thumb{right:8px;width:42%;height:calc(100% - 10px);top:5px;border-radius:8px;padding:3px;transform-origin:right center}
+body.promo-v2 .promo-slide-product:hover .promo-thumb,body.promo-v2 .promo-slide-product:focus-visible .promo-thumb,body.promo-v2 .promo-slide-product:active .promo-thumb{transform:scale(1.1)}
+body.promo-v2 .promo-slide-product::after{background:linear-gradient(90deg,#0e1a2b 0%,#0e1a2b 40%,rgba(14,26,43,.9) 47%,rgba(14,26,43,0) 52%)}
 body.promo-v2 .promo-tag{display:none}
-body.promo-v2 .promo-title{max-width:30vw;font-size:13px}
+body.promo-v2 .promo-title{max-width:24vw;font-size:13px}
 body.promo-v2 .promo-meta{font-size:12px;padding:4px 9px}
 body.promo-v2 .promo-slide-promo{font-size:12px;padding:0 14px}
 body.promo-v2 .topbar{top:58px}
@@ -124,5 +125,5 @@ body.promo-v2 .topbar{top:58px}
 body.promo-v2 .promo-slide,body.promo-v2 .promo-slide.active,body.promo-v2 .promo-slide.leaving{transition:none}
 body.promo-v2 .promo-slide.leaving{visibility:hidden}
 body.promo-v2 .promo-slide-promo{animation:none}
-body.promo-v2 .promo-thumb,body.promo-v2 .promo-slide-product.active .promo-thumb{transition:none;transform:none}
+body.promo-v2 .promo-thumb,body.promo-v2 .promo-slide-product:hover .promo-thumb,body.promo-v2 .promo-slide-product:focus-visible .promo-thumb,body.promo-v2 .promo-slide-product:active .promo-thumb{transition:none;transform:none}
 }
