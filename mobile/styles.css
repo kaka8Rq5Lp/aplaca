@@ -95,7 +95,7 @@ body.promo-v2 .promo-slides{height:64px}
 body.promo-v2 .promo-slide{gap:10px;padding:0 18px;opacity:1;transform:translateX(100%);visibility:hidden;transition:transform .5s cubic-bezier(.22,.61,.36,1)}
 body.promo-v2 .promo-slide.active{transform:translateX(0);visibility:visible}
 body.promo-v2 .promo-slide.leaving{transform:translateX(-100%);visibility:visible}
-body.promo-v2 .promo-slide-promo{background:linear-gradient(110deg,#f26b21 0%,#ff9a3c 45%,#f26b21 100%);background-size:220% 100%;animation:promoShine 7s linear infinite;font:800 13px/1.25 'DM Sans';letter-spacing:.2px;padding:0 20px;text-shadow:0 1px 8px rgba(120,45,0,.35)}
+body.promo-v2 .promo-slide-promo{display:flex;align-items:center;justify-content:center;background:linear-gradient(110deg,#f26b21 0%,#ff9a3c 45%,#f26b21 100%);background-size:220% 100%;animation:promoShine 7s linear infinite;font:800 13px/1.25 'DM Sans';letter-spacing:.2px;padding:0 20px;text-shadow:0 1px 8px rgba(120,45,0,.35)}
 @keyframes promoShine{0%{background-position:0% 50%}100%{background-position:220% 50%}}
 body.promo-v2 .promo-slide-product{justify-content:flex-start;overflow:hidden;padding:0 0 0 18px;background:linear-gradient(100deg,#0e1a2b 0%,#16283f 55%,#1b3049 100%)}
 body.promo-v2 .promo-slide-product::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0e1a2b 0%,#0e1a2b 34%,rgba(14,26,43,.88) 48%,rgba(14,26,43,0) 58%);z-index:0;pointer-events:none}
