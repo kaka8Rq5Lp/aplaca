@@ -1,8 +1,9 @@
-const CACHE = 'aplaca-v1';
+const CACHE = 'aplaca-v2';
 const ASSETS = [
   '/',
   '/styles.css',
   '/home.js',
+  '/install.js',
   '/entregar',
   '/entregar.js',
   '/produtos',

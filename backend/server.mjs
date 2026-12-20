@@ -635,6 +635,7 @@ async function handleRequest(req, res) {
       '/index.html': join(root, 'mobile', 'index.html'),
       '/app.js': join(root, 'mobile', 'app.js'),
       '/home.js': join(root, 'mobile', 'home.js'),
+      '/install.js': join(root, 'mobile', 'install.js'),
       '/entregar': join(root, 'mobile', 'entregar.html'),
       '/entregar/': join(root, 'mobile', 'entregar.html'),
       '/entregar/index.html': join(root, 'mobile', 'entregar.html'),
