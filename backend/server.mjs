@@ -14,7 +14,36 @@ const port = Number(process.env.PORT || 4173);
 const scrypt = promisify(scryptCallback);
 const sessionLifetimeMs = 30 * 24 * 60 * 60 * 1000;
 const androidAppDownloadUrl = 'https://github.com/kaka8Rq5Lp/aplaca/releases/latest/download/APlaca.apk';
-const androidAppVersion = { versionCode: 3, versionName: '1.1.1' };
+const androidAppVersionUrl = 'https://github.com/kaka8Rq5Lp/aplaca/releases/latest/download/version.json';
+const androidAppVersionFallback = { versionCode: 3, versionName: '1.1.1' };
+const androidAppVersionCacheMs = 60 * 1000;
+const androidAppVersionRetryMs = 30 * 1000;
+let androidAppVersionCache = { value: null, expires: 0, failedAt: 0 };
+
+async function readAndroidAppVersion() {
+  const now = Date.now();
+  if (androidAppVersionCache.value && now < androidAppVersionCache.expires) return androidAppVersionCache.value;
+  if (now - androidAppVersionCache.failedAt < androidAppVersionRetryMs) return androidAppVersionCache.value || androidAppVersionFallback;
+  try {
+    const response = await fetch(androidAppVersionUrl, {
+      headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (response.ok) {
+      const data = await response.json();
+      const versionCode = Number(data.versionCode);
+      const versionName = typeof data.versionName === 'string' ? data.versionName.trim() : '';
+      if (Number.isInteger(versionCode) && versionCode > 0 && versionName) {
+        androidAppVersionCache = { value: { versionCode, versionName }, expires: Date.now() + androidAppVersionCacheMs, failedAt: 0 };
+        return androidAppVersionCache.value;
+      }
+    }
+    androidAppVersionCache.failedAt = Date.now();
+  } catch {
+    androidAppVersionCache.failedAt = Date.now();
+  }
+  return androidAppVersionCache.value || androidAppVersionFallback;
+}
 
 async function readStore(lock = false) {
   if (process.env.VENDE_STORAGE === 'netlify') {
@@ -304,7 +333,7 @@ async function handleRequest(req, res) {
     if (path === '/api/app/version' && method === 'GET') {
       const base = (process.env.SITE_URL || `https://${req.headers.host || 'aplaca.onrender.com'}`).replace(/\/$/, '');
       return send(res, 200, {
-        android: { ...androidAppVersion, downloadUrl: `${base}/download/android` },
+        android: { ...(await readAndroidAppVersion()), downloadUrl: `${base}/download/android` },
       });
     }
     store = await readStore(method !== 'GET');

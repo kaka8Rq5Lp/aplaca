@@ -10,6 +10,8 @@ def aplacaKeystore = System.getenv("APLACA_ANDROID_KEYSTORE")
 def aplacaKeystorePassword = System.getenv("APLACA_ANDROID_KEYSTORE_PASSWORD")
 def aplacaKeyAlias = System.getenv("APLACA_ANDROID_KEY_ALIAS")
 def aplacaKeyPassword = System.getenv("APLACA_ANDROID_KEY_PASSWORD")
+def aplacaVersionCode = project.hasProperty('aplacaVersionCode') ? project.property('aplacaVersionCode').toInteger() : 4
+def aplacaVersionName = project.hasProperty('aplacaVersionName') ? project.property('aplacaVersionName').toString() : '1.2.0'
 
 android {
     namespace = "ao.aplaca.app"
@@ -17,8 +19,8 @@ android {
     defaultConfig {
         applicationId "ao.aplaca.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 3
-        versionName "1.1.1"
+        versionCode aplacaVersionCode
+        versionName aplacaVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

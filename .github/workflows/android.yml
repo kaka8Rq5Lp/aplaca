@@ -8,12 +8,18 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      APLACA_EXPECTED_CERT_SHA256: cf4ac0cc08703afef562de5a1573183dcb64b7c201cbf6c28364d814fdf3e02e
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,16 +44,46 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Compute app version
+        id: version
+        run: |
+          VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))
+          VERSION_NAME="1.2.${GITHUB_RUN_NUMBER}"
+          echo "code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "APlaca ${VERSION_NAME} (versionCode ${VERSION_CODE})"
+
+      - name: Require Android signing secrets
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.APLACA_ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.APLACA_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.APLACA_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.APLACA_ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required secret APLACA_ANDROID_${name}."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
       - name: Decode Android signing keystore
+        id: keystore
         env:
           APLACA_ANDROID_KEYSTORE_BASE64: ${{ secrets.APLACA_ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$APLACA_ANDROID_KEYSTORE_BASE64" ]; then
             echo "$APLACA_ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/aplaca.keystore"
             echo "APLACA_ANDROID_KEYSTORE=$RUNNER_TEMP/aplaca.keystore" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build debug APK
@@ -56,9 +92,47 @@ jobs:
           APLACA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.APLACA_ANDROID_KEYSTORE_PASSWORD }}
           APLACA_ANDROID_KEY_ALIAS: ${{ secrets.APLACA_ANDROID_KEY_ALIAS }}
           APLACA_ANDROID_KEY_PASSWORD: ${{ secrets.APLACA_ANDROID_KEY_PASSWORD }}
+          APLACA_VERSION_CODE: ${{ steps.version.outputs.code }}
+          APLACA_VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon \
+            -PaplacaVersionCode="$APLACA_VERSION_CODE" \
+            -PaplacaVersionName="$APLACA_VERSION_NAME"
+
+      - name: Verify APK version and signing certificate
+        env:
+          EXPECTED_CERT_SHA256: ${{ env.APLACA_EXPECTED_CERT_SHA256 }}
+          EXPECTED_VERSION_CODE: ${{ steps.version.outputs.code }}
+          EXPECTED_VERSION_NAME: ${{ steps.version.outputs.name }}
+          SIGNED_BUILD: ${{ steps.keystore.outputs.signed }}
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          BUILD_TOOLS="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/37.0.0"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          AAPT2="$BUILD_TOOLS/aapt2"
+          test -x "$APKSIGNER"
+          test -x "$AAPT2"
+          BADGING="$("$AAPT2" dump badging "$APK")"
+          PACKAGE_LINE="$(grep -m1 '^package:' <<< "$BADGING")"
+          echo "$PACKAGE_LINE"
+          if ! grep -q "package: name='ao.aplaca.app' versionCode='${EXPECTED_VERSION_CODE}' versionName='${EXPECTED_VERSION_NAME}'" <<< "$PACKAGE_LINE"; then
+            echo "::error::APK package or version mismatch."
+            exit 1
+          fi
+          if [ "$SIGNED_BUILD" = "true" ]; then
+            "$APKSIGNER" verify "$APK"
+            CERT_OUTPUT="$("$APKSIGNER" verify --print-certs "$APK")"
+            CERT_SHA256="$(grep -m1 'certificate SHA-256 digest' <<< "$CERT_OUTPUT" | awk '{print tolower($NF)}')"
+            echo "APK signing certificate SHA-256: $CERT_SHA256"
+            if [ "$CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+              echo "::error::Unexpected signing certificate: $CERT_SHA256"
+              exit 1
+            fi
+          else
+            echo "::warning::No signing keystore configured; certificate check skipped."
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -66,3 +140,54 @@ jobs:
           name: aplaca-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Publish GitHub release
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          set -euo pipefail
+          TAG="v${VERSION_NAME}"
+
+          # Never let a re-run of an older workflow downgrade the "latest" release.
+          LATEST_JSON="$(curl -fsSL --max-time 20 "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/version.json" || true)"
+          if [ -n "$LATEST_JSON" ]; then
+            LATEST_CODE="$(printf '%s' "$LATEST_JSON" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(Number(JSON.parse(s).versionCode)||0)}catch{console.log(0)}})")"
+            if [ "$LATEST_CODE" -gt "$VERSION_CODE" ]; then
+              echo "::warning::Latest release already has a newer versionCode (${LATEST_CODE} > ${VERSION_CODE}); skipping publish."
+              exit 0
+            fi
+          fi
+
+          mkdir -p release
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/APlaca.apk
+          cat > release/version.json <<EOF
+          {
+            "versionCode": ${VERSION_CODE},
+            "versionName": "${VERSION_NAME}",
+            "apkUrl": "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/APlaca.apk",
+            "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          EOF
+          cat release/version.json
+
+          NOTES="Nova versao Android ${VERSION_NAME} (versionCode ${VERSION_CODE}). Build automatico do CI a partir de ${GITHUB_SHA::7}. Instala por cima da versao instalada; os dados mantem-se. APK assinado com a chave fixa da APlaca."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/APlaca.apk release/version.json --clobber
+            gh release edit "$TAG" --title "APlaca ${VERSION_NAME} (Android)" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" release/APlaca.apk release/version.json \
+              --target "$GITHUB_SHA" \
+              --title "APlaca ${VERSION_NAME} (Android)" \
+              --notes "$NOTES" \
+              --latest
+          fi
+          {
+            echo "### Android release published"
+            echo "- Release: [${TAG}](https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG})"
+            echo "- versionCode: ${VERSION_CODE}"
+            echo "- versionName: ${VERSION_NAME}"
+            echo "- Signing certificate SHA-256: \`${APLACA_EXPECTED_CERT_SHA256}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -46,39 +46,61 @@ O APK é servido pelo GitHub com `Content-Type: application/vnd.android.package-
 que o Android abre a instalação depois de tocares na notificação de descarga. O service
 worker (`mobile/sw.js`) não interceta `/download/*`.
 
-Para publicar uma nova versão do APK, cria uma nova release no GitHub (ou substitui o asset
-`APlaca.apk` na release existente). O botão do site passa a descarregar automaticamente a
-versão mais recente, sem alterações de código. Em iOS o banner mantém as instruções de
-“Adicionar ao ecrã principal”, porque a Apple não permite instalar apps nativas a partir do
-browser.
+## Publicação automática do APK (push para `main`)
+
+O workflow `.github/workflows/android.yml` é responsável por gerar e publicar o APK. Em
+cada push para `main` (ou `workflow_dispatch` em `main`):
+
+1. Calcula a versão a partir do número da execução: `versionName = 1.2.<run_number>` e
+   `versionCode = 1000 + run_number` (cada publicação tem sempre um `versionCode` maior do
+   que a anterior).
+2. Corre `npx cap sync android` (copia o conteúdo atual de `mobile/` para o projeto
+   Android), descodifica a keystore dos secrets e compila `assembleDebug` com
+   `-PaplacaVersionCode` e `-PaplacaVersionName` (também aceites em builds locais; por
+   omissão: `versionCode 4`, `versionName 1.2.0`).
+3. Verifica com `aapt2` que o APK tem o package `ao.aplaca.app` e a versão esperada, e com
+   `apksigner` que o certificado de assinatura é o certificado fixo da APlaca
+   (`SHA-256 cf4ac0cc08703afef562de5a1573183dcb64b7c201cbf6c28364d814fdf3e02e`). Se o
+   certificado não coincidir, o workflow falha e não publica nada.
+4. Publica no GitHub a release `v1.2.<run_number>` (marcada como *latest*) com os assets
+   `APlaca.apk` e `version.json` (`{ versionCode, versionName, apkUrl, publishedAt }`).
+   Execuções em pull requests só geram o artefacto, sem publicar release nem exigir a
+   keystore.
+
+O site (`/download/android`) e o aviso dentro da app passam a usar automaticamente essa
+release mais recente. Não é preciso editar versões nem criar releases à mão. Em iOS o
+banner mantém as instruções de “Adicionar ao ecrã principal”, porque a Apple não permite
+instalar apps nativas a partir do browser.
 
 ## Aviso de atualização dentro da app (Android)
 
 A partir da versão `1.1.1` (versionCode `3`), a app Android verifica se existe uma versão
-mais recente ao arrancar e ao voltar ao primeiro plano (no máximo a cada 5 minutos):
+mais recente ao arrancar, ao voltar ao primeiro plano e a cada 5 minutos enquanto está
+aberta:
 
 1. Lê a versão instalada com o plugin `@capacitor/app` (`App.getInfo()` → `version` e `build`).
-2. Pede `GET https://aplaca.onrender.com/api/app/version`, que devolve
-   `{ "android": { "versionCode": 3, "versionName": "1.1.1", "downloadUrl": "..." } }`.
+2. Pede `GET https://aplaca.onrender.com/api/app/version`. O backend lê
+   `https://github.com/kaka8Rq5Lp/aplaca/releases/latest/download/version.json`, com cache
+   de 60 segundos; se o GitHub não responder, usa a última versão lida em cache ou o
+   fallback `{ "versionCode": 3, "versionName": "1.1.1" }` (nova tentativa após 30 s). A
+   resposta é `{ "android": { "versionCode": ..., "versionName": "...", "downloadUrl": "..." } }`.
 3. Se `versionCode` for maior que o build instalado, mostra o banner
    **“Nova versão da APlaca disponível (vX.Y.Z)”** com o botão **Atualizar**.
-4. O botão abre `/download/android` no browser do sistema, que descarrega o APK e mostra a
-   notificação de descarga. O aviso pode ser fechado; essa versão fica dispensada até sair
-   outra (guardado em `localStorage` na chave `aplaca-update-dismissed`).
+4. O botão abre `/download/android` no browser do sistema, que descarrega o APK da release
+   mais recente e mostra a notificação de descarga. Ao instalar, o Android substitui a app
+   existente (mesmo `applicationId` e mesma assinatura) sem desinstalar e mantém os dados da
+   app. O aviso pode ser fechado; essa versão fica dispensada até sair outra (guardado em
+   `localStorage` na chave `aplaca-update-dismissed`).
 
 O código do aviso está em `mobile/native.js` (classe CSS `.update-banner` em
-`mobile/styles.css`). Para lançar uma atualização, é preciso subir a versão em **três
-sítios** e publicar a release com o asset `APlaca.apk`:
+`mobile/styles.css`). Como o `versionCode` e o `version.json` são gerados no mesmo workflow,
+qualquer novo push para `main` que altere a app gera automaticamente uma versão superior,
+uma nova release e o respetivo aviso na app instalada.
 
-- `android/app/build.gradle` → `versionCode` (incrementar) e `versionName`
-- `backend/server.mjs` → constante `androidAppVersion` (tem de ficar igual)
-- `ios/App/App.xcodeproj/project.pbxproj` → `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION`
-  (quando aplicável)
-
-O site no Render tem de estar com o novo `backend/server.mjs` publicado para o aviso
-aparecer. Versões anteriores à `1.1.1` (1.0.0 e 1.1.0) não têm este verificador, por isso
-não conseguem avisar-se sozinhas: quem as tiver tem de instalar a `1.1.1` ou mais recente
-uma vez. A partir daí as atualizações seguintes são instaladas por cima, sem desinstalar.
+O backend no Render tem de estar atualizado para ler o `version.json`. Versões anteriores à
+`1.1.1` (1.0.0 e 1.1.0) não têm este verificador, por isso não conseguem avisar-se
+sozinhas: quem as tiver tem de instalar a `1.1.1` ou mais recente uma vez. A partir daí as
+atualizações seguintes são instaladas por cima, sem desinstalar.
 
 ### Assinatura estável do APK
 
@@ -86,10 +108,12 @@ O APK de CI é assinado com uma keystore fixa guardada nos secrets do repositór
 (`APLACA_ANDROID_KEYSTORE_BASE64`, `APLACA_ANDROID_KEYSTORE_PASSWORD`,
 `APLACA_ANDROID_KEY_ALIAS`, `APLACA_ANDROID_KEY_PASSWORD`) e exposta ao Gradle pelas
 variáveis `APLACA_ANDROID_KEYSTORE`, `APLACA_ANDROID_KEYSTORE_PASSWORD`,
-`APLACA_ANDROID_KEY_ALIAS` e `APLACA_ANDROID_KEY_PASSWORD`. Sem esses secrets o build usa a
-assinatura debug normal do Gradle. É esta assinatura fixa que permite instalar uma versão
-nova por cima da anterior; se a keystore for perdida, os utilizadores têm de desinstalar a
-app antes de instalar o APK seguinte.
+`APLACA_ANDROID_KEY_ALIAS` e `APLACA_ANDROID_KEY_PASSWORD`. Em pushes e `workflow_dispatch`
+para `main` o workflow exige estes secrets e falha se faltarem ou se o certificado do APK
+não for o certificado fixo esperado; em pull requests sem secrets o build usa a assinatura
+debug normal do Gradle (apenas artefacto, sem release). É esta assinatura fixa que permite
+instalar uma versão nova por cima da anterior; se a keystore for perdida, os utilizadores
+têm de desinstalar a app antes de instalar o APK seguinte.
 
 > Nota: os APKs `1.0.0` e `1.1.0` foram assinados com keystores debug temporárias de cada
 > execução de CI. Quem os tiver deve desinstalar a app antes de instalar o `1.1.1`.
@@ -115,11 +139,12 @@ app antes de instalar o APK seguinte.
 ## Estrutura adicionada
 
 - `capacitor.config.json` — configuração do Capacitor
-- `mobile/native.js` — deteção de ambiente nativo, API base e ajuste da barra de navegação Android
+- `mobile/native.js` — deteção de ambiente nativo, API base, ajuste da barra de navegação
+  Android e aviso de atualização da app
 - `android/` — projeto Android (Gradle 9.8.2, AGP 9.4.1, compileSdk/targetSdk 37, minSdk 26)
 - `ios/` — projeto iOS (Swift Package Manager, iOS 16+)
 - `assets/` — imagens fonte para gerar ícones e splash screens
-- `.github/workflows/android.yml` — build do APK debug em CI
+- `.github/workflows/android.yml` — build, verificação de assinatura/versão e publicação do APK Android em CI
 - `.github/workflows/ios.yml` — build do app para Simulador iOS em CI
 
 ## Depois de alterar `mobile/`
@@ -193,8 +218,11 @@ Os workflows em `.github/workflows/` correm em pushes para `main`, pull requests
 manualmente (`workflow_dispatch`):
 
 - **Build Android APK** (`android.yml`): instala Node 24, JDK 21 e Android SDK, corre
-  `npm ci`, `npx cap sync android` e `./gradlew assembleDebug`. O artefacto
-  `aplaca-android-debug-apk` fica disponível na página da execução no GitHub.
+  `npm ci`, `npx cap sync android` e `./gradlew assembleDebug` com a versão calculada para
+  a execução. Verifica a versão e o certificado do APK e, em push ou `workflow_dispatch`
+  para `main`, publica a release `v1.2.<run_number>` com `APlaca.apk` e `version.json`
+  (marcada como latest). O artefacto `aplaca-android-debug-apk` fica disponível na página
+  da execução; em pull requests só é feito o build e o upload do artefacto.
 - **Build iOS Simulator App** (`ios.yml`): em `macos-latest`, corre `npm ci`,
   `npx cap sync ios` e `xcodebuild` sem assinatura para o Simulador iOS. O artefacto
   `aplaca-ios-simulator-app` é o `App.app` para simulador.
@@ -228,7 +256,8 @@ legado).
 ## Notas
 
 - A app nativa usa os ficheiros incluídos no binário. Alterações futuras em `mobile/`
-  exigem um novo build/instalação (não há carregamento remoto de `server.url`).
+  exigem um novo build/instalação (não há carregamento remoto de `server.url`); num push
+  para `main` o CI gera e publica automaticamente uma nova versão do APK.
 - O site público e a PWA continuam a funcionar como antes em
   `https://aplaca.onrender.com`.
 - `mobile/app.js` não é usado por nenhuma página (código legado servido pelo backend).

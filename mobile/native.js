@@ -114,7 +114,7 @@
       startUpdateDownload(remote);
       action.textContent = 'A descarregar…';
       action.disabled = true;
-      copy.textContent = 'A descarregar a atualização no browser. Toca na notificação de descarga para instalar.';
+      copy.textContent = 'A descarregar a atualização no browser. Abre a notificação de descarga para instalar por cima da versão atual; os dados mantêm-se.';
     });
     const close = document.createElement('button');
     close.type = 'button';
@@ -161,6 +161,7 @@
     applyAndroidBars();
     if (isAndroid) {
       setTimeout(checkForAndroidUpdate, 1200);
+      setInterval(checkForAndroidUpdate, UPDATE_CHECK_INTERVAL);
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') checkForAndroidUpdate();
       });
