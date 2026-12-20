@@ -1,4 +1,4 @@
-const CACHE = 'aplaca-v7';
+const CACHE = 'aplaca-v8';
 const ASSETS = [
   '/',
   '/styles.css',

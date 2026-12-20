@@ -52,6 +52,48 @@ versão mais recente, sem alterações de código. Em iOS o banner mantém as in
 “Adicionar ao ecrã principal”, porque a Apple não permite instalar apps nativas a partir do
 browser.
 
+## Aviso de atualização dentro da app (Android)
+
+A partir da versão `1.1.1` (versionCode `3`), a app Android verifica se existe uma versão
+mais recente ao arrancar e ao voltar ao primeiro plano (no máximo a cada 5 minutos):
+
+1. Lê a versão instalada com o plugin `@capacitor/app` (`App.getInfo()` → `version` e `build`).
+2. Pede `GET https://aplaca.onrender.com/api/app/version`, que devolve
+   `{ "android": { "versionCode": 3, "versionName": "1.1.1", "downloadUrl": "..." } }`.
+3. Se `versionCode` for maior que o build instalado, mostra o banner
+   **“Nova versão da APlaca disponível (vX.Y.Z)”** com o botão **Atualizar**.
+4. O botão abre `/download/android` no browser do sistema, que descarrega o APK e mostra a
+   notificação de descarga. O aviso pode ser fechado; essa versão fica dispensada até sair
+   outra (guardado em `localStorage` na chave `aplaca-update-dismissed`).
+
+O código do aviso está em `mobile/native.js` (classe CSS `.update-banner` em
+`mobile/styles.css`). Para lançar uma atualização, é preciso subir a versão em **três
+sítios** e publicar a release com o asset `APlaca.apk`:
+
+- `android/app/build.gradle` → `versionCode` (incrementar) e `versionName`
+- `backend/server.mjs` → constante `androidAppVersion` (tem de ficar igual)
+- `ios/App/App.xcodeproj/project.pbxproj` → `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION`
+  (quando aplicável)
+
+O site no Render tem de estar com o novo `backend/server.mjs` publicado para o aviso
+aparecer. Versões anteriores à `1.1.1` (1.0.0 e 1.1.0) não têm este verificador, por isso
+não conseguem avisar-se sozinhas: quem as tiver tem de instalar a `1.1.1` ou mais recente
+uma vez. A partir daí as atualizações seguintes são instaladas por cima, sem desinstalar.
+
+### Assinatura estável do APK
+
+O APK de CI é assinado com uma keystore fixa guardada nos secrets do repositório GitHub
+(`APLACA_ANDROID_KEYSTORE_BASE64`, `APLACA_ANDROID_KEYSTORE_PASSWORD`,
+`APLACA_ANDROID_KEY_ALIAS`, `APLACA_ANDROID_KEY_PASSWORD`) e exposta ao Gradle pelas
+variáveis `APLACA_ANDROID_KEYSTORE`, `APLACA_ANDROID_KEYSTORE_PASSWORD`,
+`APLACA_ANDROID_KEY_ALIAS` e `APLACA_ANDROID_KEY_PASSWORD`. Sem esses secrets o build usa a
+assinatura debug normal do Gradle. É esta assinatura fixa que permite instalar uma versão
+nova por cima da anterior; se a keystore for perdida, os utilizadores têm de desinstalar a
+app antes de instalar o APK seguinte.
+
+> Nota: os APKs `1.0.0` e `1.1.0` foram assinados com keystores debug temporárias de cada
+> execução de CI. Quem os tiver deve desinstalar a app antes de instalar o `1.1.1`.
+
 ## Áreas seguras e barra de estado
 
 - As três páginas HTML usam `viewport-fit=cover`, e o CSS nativo em `mobile/styles.css`

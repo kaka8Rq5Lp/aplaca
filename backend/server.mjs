@@ -14,6 +14,7 @@ const port = Number(process.env.PORT || 4173);
 const scrypt = promisify(scryptCallback);
 const sessionLifetimeMs = 30 * 24 * 60 * 60 * 1000;
 const androidAppDownloadUrl = 'https://github.com/kaka8Rq5Lp/aplaca/releases/latest/download/APlaca.apk';
+const androidAppVersion = { versionCode: 3, versionName: '1.1.1' };
 
 async function readStore(lock = false) {
   if (process.env.VENDE_STORAGE === 'netlify') {
@@ -299,6 +300,12 @@ async function handleRequest(req, res) {
       res.writeHead(302, { Location: androidAppDownloadUrl, 'Cache-Control': 'no-store' });
       res.end();
       return;
+    }
+    if (path === '/api/app/version' && method === 'GET') {
+      const base = (process.env.SITE_URL || `https://${req.headers.host || 'aplaca.onrender.com'}`).replace(/\/$/, '');
+      return send(res, 200, {
+        android: { ...androidAppVersion, downloadUrl: `${base}/download/android` },
+      });
     }
     store = await readStore(method !== 'GET');
     const user = await sessionUser(req, store);

@@ -6,6 +6,10 @@ def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+def aplacaKeystore = System.getenv("APLACA_ANDROID_KEYSTORE")
+def aplacaKeystorePassword = System.getenv("APLACA_ANDROID_KEYSTORE_PASSWORD")
+def aplacaKeyAlias = System.getenv("APLACA_ANDROID_KEY_ALIAS")
+def aplacaKeyPassword = System.getenv("APLACA_ANDROID_KEY_PASSWORD")
 
 android {
     namespace = "ao.aplaca.app"
@@ -13,8 +17,8 @@ android {
     defaultConfig {
         applicationId "ao.aplaca.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 2
-        versionName "1.1.0"
+        versionCode 3
+        versionName "1.1.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,10 +26,25 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (aplacaKeystore) {
+            aplaca {
+                storeFile file(aplacaKeystore)
+                storeType "PKCS12"
+                storePassword aplacaKeystorePassword
+                keyAlias aplacaKeyAlias
+                keyPassword aplacaKeyPassword
+            }
+        }
+    }
     buildTypes {
+        debug {
+            if (aplacaKeystore) signingConfig signingConfigs.aplaca
+        }
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (aplacaKeystore) signingConfig signingConfigs.aplaca
         }
     }
 }
