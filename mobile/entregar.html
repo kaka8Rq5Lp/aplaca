@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="pt-AO">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0e1a2b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="APlaca"><link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/logo-icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="/styles.css"><title>Entregar produto — APlaca</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/native.js"></script>
+  <title>Entregar produto — APlaca</title>
 </head>
 <body class="page-entregar">
   <main class="wrap page-wrap">
@@ -29,6 +31,6 @@
   <footer>APlaca · vendemos por ti</footer>
   <script src="/entregar.js" defer></script>
   <script src="/install.js" defer></script>
-  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}</script>
+  <script>if(!window.APLACA_NATIVE&&'serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}</script>
 </body>
 </html>

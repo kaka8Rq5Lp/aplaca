@@ -1,5 +1,5 @@
 const resetToken = new URLSearchParams(location.search).get('reset');
-if (resetToken) location.replace(`/entregar?reset=${encodeURIComponent(resetToken)}`);
+if (resetToken) location.replace(`/entregar.html?reset=${encodeURIComponent(resetToken)}`);
 
 const productList = document.querySelector('#products');
 const money = new Intl.NumberFormat('pt-AO', { maximumFractionDigits: 0 });
@@ -10,7 +10,16 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 }
 async function request(url, options = {}) {
-  const response = await fetch(url, { ...options, headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers } });
+  const target = window.APLACA_API_BASE && url.startsWith('/api/') ? `${window.APLACA_API_BASE}${url}` : url;
+  const response = await fetch(target, {
+    credentials: 'include',
+    ...options,
+    headers: {
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(window.APLACA_NATIVE ? { 'X-APlaca-Client': 'native' } : {}),
+      ...options.headers,
+    },
+  });
   const result = await response.json();
   return { response, result };
 }

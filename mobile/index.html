@@ -1,19 +1,21 @@
 ﻿<!doctype html>
 <html lang="pt-AO">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0e1a2b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="APlaca"><link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/logo-icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="/styles.css"><title>APlaca — vendemos por ti</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/native.js"></script>
+  <title>APlaca — vendemos por ti</title>
 </head>
 <body class="home promo-v2">
   <div class="promo-bar" id="promo-bar" role="region" aria-label="Destaques e promoções"><div class="promo-slides" id="promo-slides"><div class="promo-slide promo-slide-promo active" id="promo-slide-promo">Promoção imperdível · <strong>30% OFF</strong> com o código <strong>APLACA30</strong></div></div></div>
-  <header class="topbar"><a class="brand" href="/"><img class="brand-logo" src="/logo.png" alt="APlaca"></a><span class="tagline">vendemos por ti</span><span class="header-links"><a class="login-link" id="login-link" href="/entregar" aria-label="Entrar ou criar conta" title="Entrar ou criar conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg><span>Entrar</span></a><a class="admin-link secret-admin" href="/admin">Painel da equipa</a></span></header>
+  <header class="topbar"><a class="brand" href="/"><img class="brand-logo" src="/logo.png" alt="APlaca"></a><span class="tagline">vendemos por ti</span><span class="header-links"><a class="login-link" id="login-link" href="/entregar.html" aria-label="Entrar ou criar conta" title="Entrar ou criar conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg><span>Entrar</span></a><a class="admin-link secret-admin" href="/admin">Painel da equipa</a></span></header>
   <main class="wrap">
-    <section id="inicio" class="hero"><div><p class="eyebrow">PUBLICIDADE &amp; VENDAS ONLINE · ANGOLA</p><h1>Vende o que queres vender<br>para comprar o que<br>precisas comprar.</h1><p>Intermediários cobram 10%. A Placa cobra só 2,5%.</p><p>Tira foto. Mete preço. Vendemos por ti.</p><div class="hero-actions"><a class="button" href="/entregar">Entregar produto</a><a class="button" href="#feed">Ver produtos</a></div></div><div class="hero-mark" aria-hidden="true"><img src="/logo.png" alt=""></div></section>
+    <section id="inicio" class="hero"><div><p class="eyebrow">PUBLICIDADE &amp; VENDAS ONLINE · ANGOLA</p><h1>Vende o que queres vender<br>para comprar o que<br>precisas comprar.</h1><p>Intermediários cobram 10%. A Placa cobra só 2,5%.</p><p>Tira foto. Mete preço. Vendemos por ti.</p><div class="hero-actions"><a class="button" href="/entregar.html">Entregar produto</a><a class="button" href="#feed">Ver produtos</a></div></div><div class="hero-mark" aria-hidden="true"><img src="/logo.png" alt=""></div></section>
 
     <section id="feed" class="catalog"><div class="section-heading"><div><p class="eyebrow">FEED NACIONAL</p><h2>À procura de alguma coisa?</h2></div><span class="muted">Produtos aprovados pela equipa</span></div><div id="products" class="product-grid"><p class="muted">A carregar produtos...</p></div></section>
     <footer>APlaca · vendemos por ti</footer>
   </main><script src="/home.js" defer></script><script src="/install.js" defer></script>
-  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}</script>
+  <script>if(!window.APLACA_NATIVE&&'serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}</script>
 </body></html>

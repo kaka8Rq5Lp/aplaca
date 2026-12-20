@@ -1,12 +1,15 @@
-const CACHE = 'aplaca-v4';
+const CACHE = 'aplaca-v5';
 const ASSETS = [
   '/',
   '/styles.css',
+  '/native.js',
   '/home.js',
   '/install.js',
   '/entregar',
+  '/entregar.html',
   '/entregar.js',
   '/produtos',
+  '/produtos.html',
   '/produtos.js',
   '/manifest.webmanifest',
   '/logo.png',

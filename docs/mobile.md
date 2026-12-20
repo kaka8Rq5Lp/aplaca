@@ -1,0 +1,160 @@
+# App Android e iOS (Capacitor)
+
+A APlaca está preparada para ser instalada como app nativo em Android e iOS, usando
+[Capacitor 9](https://capacitorjs.com/). A interface continua a ser a mesma de `mobile/`,
+mas passa a ser empacotada dentro da aplicação (sem barra de browser e sem depender da
+PWA instalada).
+
+- **App ID:** `ao.aplaca.app`
+- **Nome:** APlaca
+- **Web assets:** `mobile/` (copiados para `android/` e `ios/` pelo `cap sync`)
+- **API em modo nativo:** `https://aplaca.onrender.com` (definido em `mobile/native.js`)
+- **Ícone e splash:** `assets/icon-only.png`, `assets/splash.png` e `assets/splash-dark.png`
+
+## Como o modo nativo funciona
+
+- `mobile/native.js` deteta se está dentro do Capacitor/WebView nativo, define
+  `window.APLACA_NATIVE = true`, `window.APLACA_API_BASE = 'https://aplaca.onrender.com'`
+  e adiciona a classe `native-app` ao `<html>`.
+- `home.js`, `entregar.js` e `produtos.js` usam `APLACA_API_BASE` para chamar `/api/...`
+  com `credentials: 'include'` e o cabeçalho `X-APlaca-Client: native`.
+- `capacitor.config.json` ativa `CapacitorHttp` e `CapacitorCookies` para os cookies de
+  sessão funcionarem dentro do WebView nativo.
+- O backend (`backend/server.mjs`) aceita os origins nativos
+  (`https://localhost`, `capacitor://localhost`, `ionic://localhost`) com CORS +
+  `Access-Control-Allow-Credentials` e emite o cookie de sessão com
+  `SameSite=None; Secure` quando o pedido vem de um desses origins ou leva o cabeçalho
+  `X-APlaca-Client: native` (o `CapacitorHttp` nativo não envia o header `Origin` do
+  browser). No site normal o cookie mantém `SameSite=Lax`.
+- Em modo nativo o service worker e o banner de instalação PWA não são carregados.
+- Os links usam ficheiros explícitos (`/entregar.html`, `/produtos.html`) porque no
+  WebView nativo não existe o rewrite do servidor Node.
+
+> **Importante:** as alterações de CORS/cookies em `backend/server.mjs` têm de estar
+> publicadas no Render (`https://aplaca.onrender.com`) para o login e a sessão
+> funcionarem no app nativo.
+
+## Áreas seguras e barra de estado
+
+- As três páginas HTML usam `viewport-fit=cover`, e o CSS nativo em `mobile/styles.css`
+  usa `env(safe-area-inset-top/bottom)` para afastar o conteúdo do notch, da barra de
+  estado e da barra de gestos.
+- O `capacitor.config.json` configura o plugin `SystemBars` (incluído no Capacitor 9):
+  `style: DARK` (ícones claros sobre fundo escuro), `insetsHandling: native` e
+  `initialViewportFitValueHint: cover`.
+- Em Android com WebView 140+ e em iOS a página é desenhada edge-to-edge e as margens
+  vêm de `env(safe-area-inset-*)`. Em WebViews antigas o Capacitor aplica padding
+  nativo e o `windowBackground` escuro definido em
+  `android/app/src/main/res/values/colors.xml` mantém os ícones claros visíveis.
+- Uma faixa fixa escura (`html.native-app::before`) cobre o topo na área da barra de
+  estado. Em Android, quando o conteúdo chega ao fundo do ecrã, `mobile/native.js`
+  muda os ícones da barra de navegação para escuros
+  (`SystemBars.setStyle({ style: 'LIGHT', bar: 'NavigationBar' })`).
+- O lightbox e o modal de produto também respeitam as áreas seguras.
+
+## Estrutura adicionada
+
+- `capacitor.config.json` — configuração do Capacitor
+- `mobile/native.js` — deteção de ambiente nativo, API base e ajuste da barra de navegação Android
+- `android/` — projeto Android (Gradle 9.8.2, AGP 9.4.1, compileSdk/targetSdk 37, minSdk 26)
+- `ios/` — projeto iOS (Swift Package Manager, iOS 16+)
+- `assets/` — imagens fonte para gerar ícones e splash screens
+- `.github/workflows/android.yml` — build do APK debug em CI
+- `.github/workflows/ios.yml` — build do app para Simulador iOS em CI
+
+## Depois de alterar `mobile/`
+
+Sempre que mudares HTML/CSS/JS em `mobile/`, sincroniza os projetos nativos:
+
+```powershell
+npx cap sync android
+```
+
+Para iOS (macOS):
+
+```bash
+npx cap sync ios
+```
+
+Em Windows o `npx cap sync ios` falha ao criar a symlink
+`ios/App/CapApp-SPM/symlinks/capacitor-ios` (é necessária permissão de symlink). Esse
+passo é feito no macOS ou no workflow de CI. O `Package.swift` e o scheme `App` já
+estão no repositório.
+
+## Android
+
+Requisitos locais:
+
+- JDK 21
+- Android SDK com a plataforma 37 (Android Studio ou `sdkmanager`)
+
+```powershell
+npx cap sync android
+npx cap open android
+```
+
+Ou por linha de comandos:
+
+```powershell
+cd android
+.\gradlew assembleDebug
+```
+
+O APK fica em `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+Para publicar na Play Store é preciso gerar um build de release assinado (keystore
+própria). O build de release (`assembleRelease` / `bundleRelease`) não está assinado
+por omissão e deve ser configurado no Android Studio ou com um keystore guardado fora
+do repositório.
+
+## iOS
+
+Requisitos:
+
+- macOS com Xcode
+- Conta Apple Developer para instalar em iPhone real ou publicar na App Store
+
+```bash
+npx cap sync ios
+npx cap open ios
+```
+
+No Xcode, escolher o target **App**, configurar a equipa de assinatura (*Signing &
+Capabilities*) e o bundle ID `ao.aplaca.app`. O `Info.plist` já inclui descrições de
+uso da câmara e da fototeca e `ITSAppUsesNonExemptEncryption = false`.
+
+O scheme partilhado `App` está em
+`ios/App/App.xcodeproj/xcshareddata/xcschemes/App.xcscheme` para permitir builds por
+`xcodebuild` em CI.
+
+## CI (GitHub Actions)
+
+Os workflows em `.github/workflows/` correm em pushes para `main`, pull requests e
+manualmente (`workflow_dispatch`):
+
+- **Build Android APK** (`android.yml`): instala Node 24, JDK 21 e Android SDK, corre
+  `npm ci`, `npx cap sync android` e `./gradlew assembleDebug`. O artefacto
+  `aplaca-android-debug-apk` fica disponível na página da execução no GitHub.
+- **Build iOS Simulator App** (`ios.yml`): em `macos-latest`, corre `npm ci`,
+  `npx cap sync ios` e `xcodebuild` sem assinatura para o Simulador iOS. O artefacto
+  `aplaca-ios-simulator-app` é o `App.app` para simulador.
+
+O APK de release para a Play Store e o IPA/TestFlight para iPhone exigem assinatura
+própria (keystore Android e certificado/perfil Apple + conta Apple Developer).
+
+## Ícones e splash screens
+
+As imagens finais já foram geradas a partir de `assets/`. Para regenerar após alterar
+as imagens fonte:
+
+```powershell
+npx capacitor-assets generate --android --ios
+```
+
+## Notas
+
+- A app nativa usa os ficheiros incluídos no binário. Alterações futuras em `mobile/`
+  exigem um novo build/instalação (não há carregamento remoto de `server.url`).
+- O site público e a PWA continuam a funcionar como antes em
+  `https://aplaca.onrender.com`.
+- `mobile/app.js` não é usado por nenhuma página (código legado servido pelo backend).

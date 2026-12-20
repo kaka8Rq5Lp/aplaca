@@ -14,3 +14,4 @@ deploy.log
 backend/database/data.json
 backend/server.*.log
 *.tmp
+ios/build/

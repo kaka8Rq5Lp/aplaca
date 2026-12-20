@@ -27,9 +27,9 @@ Os dados de teste ficam guardados localmente em `backend/database/data.json`.
 - `admin/` painel de operações APlaca
 - `docs/` arquitetura, funcionalidades e regras de negócio
 
-## Próxima evolução
+# Próxima evolução
 
-Esta base é para operação local e validação inicial. Antes de disponibilizar na internet ou tratar dados reais, falta integrar autenticação e permissões, base de dados e armazenamento de fotos adequados, pagamentos e confirmação de entrega. A versão distribuída como app Android/iPhone também precisa de empacotamento nativo.
+Esta base é para operação local e validação inicial. Antes de disponibilizar na internet ou tratar dados reais, falta integrar autenticação e permissões, base de dados e armazenamento de fotos adequados, pagamentos e confirmação de entrega. Os projetos nativos Android e iOS já estão configurados com Capacitor — ver [`docs/mobile.md`](docs/mobile.md).
 
 ## Autenticação local
 
@@ -60,3 +60,7 @@ O projeto está preparado para build e deploy com Netlify Functions e base de da
 ## Publicação no Render
 
 O deploy no Render usa um Web Service Node com PostgreSQL e está descrito em [`docs/render.md`](docs/render.md). O ficheiro `render.yaml` cria o serviço e a base de dados.
+
+## App Android e iOS
+
+Os projetos nativos Capacitor estão em `android/` e `ios/`, com a interface de `mobile/` empacotada e a API a apontar para `https://aplaca.onrender.com`. O APK debug é gerado pelo workflow `.github/workflows/android.yml` e o app de Simulador iOS por `.github/workflows/ios.yml`. Instruções de build, assinatura e publicação em [`docs/mobile.md`](docs/mobile.md).

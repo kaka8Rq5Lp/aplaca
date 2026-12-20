@@ -1,4 +1,5 @@
 (() => {
+  if (window.APLACA_NATIVE) return;
   const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   if (standalone) return;
   const isMobile = window.matchMedia('(max-width: 720px)').matches;

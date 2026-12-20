@@ -132,13 +132,21 @@ function isSecureRequest(req) {
   const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
   return proto === 'https';
 }
+const nativeAppOrigins = new Set(['https://localhost', 'capacitor://localhost', 'ionic://localhost']);
+function isNativeAppOrigin(origin) { return nativeAppOrigins.has(origin); }
+function isNativeAppRequest(req) {
+  return isNativeAppOrigin(req.headers.origin || '') || String(req.headers['x-aplaca-client'] || '').toLowerCase() === 'native';
+}
+function requestSameSite(req) { return isNativeAppRequest(req) ? 'None' : 'Lax'; }
 function setSessionCookie(req, res, token) {
-  const secure = isSecureRequest(req) ? '; Secure' : '';
-  res.setHeader('Set-Cookie', `vende_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor(sessionLifetimeMs / 1000)}${secure}`);
+  const sameSite = requestSameSite(req);
+  const secure = isSecureRequest(req) || sameSite === 'None' ? '; Secure' : '';
+  res.setHeader('Set-Cookie', `vende_session=${encodeURIComponent(token)}; HttpOnly; SameSite=${sameSite}; Path=/; Max-Age=${Math.floor(sessionLifetimeMs / 1000)}${secure}`);
 }
 function clearSessionCookie(req, res) {
-  const secure = isSecureRequest(req) ? '; Secure' : '';
-  res.setHeader('Set-Cookie', `vende_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`);
+  const sameSite = requestSameSite(req);
+  const secure = isSecureRequest(req) || sameSite === 'None' ? '; Secure' : '';
+  res.setHeader('Set-Cookie', `vende_session=; HttpOnly; SameSite=${sameSite}; Path=/; Max-Age=0${secure}`);
 }
 async function hashPassword(password, salt = randomBytes(16).toString('hex')) {
   const derived = await scrypt(password, salt, 64);
@@ -266,6 +274,20 @@ async function authenticate(store, input) {
 }
 
 async function handleRequest(req, res) {
+  const origin = req.headers.origin || '';
+  if (isNativeAppOrigin(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Vary', 'Origin');
+    if (req.method === 'OPTIONS') {
+      res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-APlaca-Client');
+      res.setHeader('Access-Control-Max-Age', '600');
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+  }
   let store;
   let success = true;
   try {
@@ -634,13 +656,16 @@ async function handleRequest(req, res) {
       '/': join(root, 'mobile', 'index.html'),
       '/index.html': join(root, 'mobile', 'index.html'),
       '/app.js': join(root, 'mobile', 'app.js'),
+      '/native.js': join(root, 'mobile', 'native.js'),
       '/home.js': join(root, 'mobile', 'home.js'),
       '/install.js': join(root, 'mobile', 'install.js'),
       '/entregar': join(root, 'mobile', 'entregar.html'),
+      '/entregar.html': join(root, 'mobile', 'entregar.html'),
       '/entregar/': join(root, 'mobile', 'entregar.html'),
       '/entregar/index.html': join(root, 'mobile', 'entregar.html'),
       '/entregar.js': join(root, 'mobile', 'entregar.js'),
       '/produtos': join(root, 'mobile', 'produtos.html'),
+      '/produtos.html': join(root, 'mobile', 'produtos.html'),
       '/produtos/': join(root, 'mobile', 'produtos.html'),
       '/produtos/index.html': join(root, 'mobile', 'produtos.html'),
       '/produtos.js': join(root, 'mobile', 'produtos.js'),
