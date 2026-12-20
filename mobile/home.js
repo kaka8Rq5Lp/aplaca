@@ -117,10 +117,20 @@ async function loadProducts() {
   renderProducts(products);
   renderPromo(products);
 }
-async function sendInterest(productId) {
-  const { response, result } = await request('/api/interests', { method: 'POST', body: JSON.stringify({ productId }) });
-  if (response.status === 401) { window.alert('Inicia sessão para demonstrares interesse.'); return; }
-  window.alert(result.message || result.error);
+const pendingInterests = new Set();
+async function sendInterest(productId, button) {
+  if (!productId || pendingInterests.has(productId)) return;
+  pendingInterests.add(productId);
+  const label = button?.textContent;
+  if (button) { button.disabled = true; button.textContent = 'A enviar...'; }
+  try {
+    const { response, result } = await request('/api/interests', { method: 'POST', body: JSON.stringify({ productId }) });
+    if (response.status === 401) { window.alert('Inicia sessão para demonstrares interesse.'); return; }
+    window.alert(result.message || result.error || 'Não foi possível enviar o interesse.');
+  } finally {
+    pendingInterests.delete(productId);
+    if (button) { button.disabled = false; button.textContent = label || 'Tenho interesse'; }
+  }
 }
 const productModal = document.createElement('div');
 productModal.className = 'product-modal hidden';
@@ -156,7 +166,7 @@ productModal.addEventListener('click', async (event) => {
     return;
   }
   const interest = event.target.closest('[data-interest]');
-  if (interest && modalProductId) await sendInterest(modalProductId);
+  if (interest && modalProductId) await sendInterest(modalProductId, interest);
 });
 productList.addEventListener('click', async (event) => {
   const thumb = event.target.closest('[data-gallery-thumb]');
@@ -169,7 +179,7 @@ productList.addEventListener('click', async (event) => {
     return;
   }
   const button = event.target.closest('[data-interest]');
-  if (button) { await sendInterest(button.dataset.interest); return; }
+  if (button) { await sendInterest(button.dataset.interest, button); return; }
   if (!mobileQuery.matches) return;
   const card = event.target.closest('.product-card');
   if (!card) return;

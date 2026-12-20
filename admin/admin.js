@@ -2,6 +2,7 @@
 const opportunityList = document.querySelector('#opportunity-list');
 const leadList = document.querySelector('#lead-list');
 const removalList = document.querySelector('#removal-list');
+const interestList = document.querySelector('#interest-list');
 const authBox = document.querySelector('#admin-auth');
 const dashboard = document.querySelector('#admin-dashboard');
 const currency = new Intl.NumberFormat('pt-AO', { maximumFractionDigits: 0 });
@@ -24,7 +25,21 @@ function adminGallery(product) {
     : '';
   return `<div class="admin-gallery"><img class="admin-photo" data-gallery-main src="${esc(photos[0])}" alt="${esc(product.title)}">${thumbs}</div>`;
 }
-const productLabel = (p) => p.status === 'vendido' ? 'Vendido' : p.status === 'submetido' ? 'À revisão' : 'Publicado';
+const productLabel = (p) => ({ submetido: 'À revisão', publicado: 'Publicado', reservado: 'Reservado', vendido: 'Vendido', suspenso: 'Suspenso' })[p.status] || p.status || 'Sem estado';
+function productActions(p) {
+  const id = esc(p.id);
+  const buttons = [];
+  if (p.status === 'submetido') buttons.push(`<button class="primary" data-product-action="publish" data-id="${id}">Publicar</button>`);
+  if (p.status === 'publicado') {
+    buttons.push(`<button class="${p.featured ? '' : 'feature'}" data-product-action="feature" data-id="${id}" data-featured="${p.featured ? 'true' : 'false'}">${p.featured ? 'Remover destaque' : 'Pôr em destaque'}</button>`);
+    if (!p.paymentConfirmed) buttons.push(`<button data-product-action="payment" data-id="${id}">Confirmar pagamento</button>`);
+    if (!p.deliveryConfirmed) buttons.push(`<button data-product-action="delivery" data-id="${id}">Confirmar entrega</button>`);
+    if (p.paymentConfirmed && p.deliveryConfirmed) buttons.push(`<button class="primary" data-product-action="complete" data-id="${id}">Concluir venda</button>`);
+  }
+  if (p.status === 'vendido') buttons.push('<strong class="status">Venda concluída</strong>');
+  buttons.push(`<button class="danger" data-product-action="delete" data-id="${id}">Eliminar</button>`);
+  return buttons.join('');
+}
 const demandLabel = (value) => ({ baixo: 'Baixa procura', medio: 'Procura média', alto: 'Procura alta' })[value] || value;
 const trendLabel = (value) => ({ a_subir: 'A subir ↗', estavel: 'Estável →', a_descer: 'A descer ↘' })[value] || value;
 async function request(url, options = {}) {
@@ -47,7 +62,7 @@ async function refreshProducts() {
   const { response, result: products } = await request('/api/admin/products');
   if (response.status === 401 || response.status === 403) { showLogin(response.status === 403 ? 'Esta área é exclusiva da equipa APlaca.' : 'A sessão terminou. Entra novamente.'); return; }
   if (!products.length) { productList.innerHTML = '<div class="empty">Ainda não recebemos produtos. Os novos envios aparecem aqui.</div>'; return; }
-  productList.innerHTML = products.map((p) => `<article class="admin-card"><div><span class="status">${productLabel(p)}</span>${p.featured ? '<span class="status featured">Em destaque</span>' : ''}${adminGallery(p)}<h2>${esc(p.title)}</h2><p class="muted">${esc(p.ownerName)} · ${esc(p.location)} · ${currency.format(p.price)} Kz</p><p class="muted">Pagamento: ${p.paymentConfirmed ? 'confirmado' : 'pendente'} · Entrega: ${p.deliveryConfirmed ? 'confirmada' : 'pendente'}</p>${p.description ? `<p>${esc(p.description)}</p>` : ''}</div><div class="admin-actions">${p.status === 'submetido' ? `<button class="primary" data-product-action="publish" data-id="${esc(p.id)}">Publicar</button>` : ''}${p.status === 'publicado' ? `<button class="${p.featured ? '' : 'feature'}" data-product-action="feature" data-id="${esc(p.id)}" data-featured="${p.featured ? 'true' : 'false'}">${p.featured ? 'Remover destaque' : 'Pôr em destaque'}</button>` : ''}${p.status !== 'vendido' ? `<button data-product-action="payment" data-id="${esc(p.id)}">Confirmar pagamento</button><button data-product-action="delivery" data-id="${esc(p.id)}">Confirmar entrega</button><button class="primary" data-product-action="complete" data-id="${esc(p.id)}">Concluir venda</button>` : '<strong class="status">Venda concluída</strong>'}<button class="danger" data-product-action="delete" data-id="${esc(p.id)}">Eliminar</button></div></article>`).join('');
+  productList.innerHTML = products.map((p) => `<article class="admin-card"><div><span class="status">${esc(productLabel(p))}</span>${p.featured ? '<span class="status featured">Em destaque</span>' : ''}${adminGallery(p)}<h2>${esc(p.title)}</h2><p class="muted">${esc(p.ownerName)} · ${esc(p.location)} · ${currency.format(p.price)} Kz</p><p class="muted">Pagamento: ${p.paymentConfirmed ? 'confirmado' : 'pendente'} · Entrega: ${p.deliveryConfirmed ? 'confirmada' : 'pendente'}</p>${p.description ? `<p>${esc(p.description)}</p>` : ''}</div><div class="admin-actions">${productActions(p)}</div></article>`).join('');
 }
 async function refreshOpportunities() {
   const { response, result: opportunities } = await request('/api/admin/opportunities');
@@ -95,13 +110,27 @@ async function refreshRemovals() {
     return `<article class="admin-card"><div><span class="status">${esc(labels[item.status] || item.status)}</span>${photo}<h2>${esc(item.productTitle)}</h2><p class="muted">${esc(item.ownerName)} · Fotografia ${position}</p><p class="muted">Pedido em ${new Date(item.createdAt).toLocaleString('pt-AO')}</p></div><div class="admin-actions">${pending ? `<button class="primary" data-removal-action="approve" data-id="${esc(item.id)}">Aprovar remoção</button><button data-removal-action="reject" data-id="${esc(item.id)}">Recusar</button>` : ''}</div></article>`;
   }).join('');
 }
+async function refreshInterests() {
+  const { response, result: interests } = await request('/api/admin/interests');
+  if (response.status === 401 || response.status === 403) { showLogin('A sessão administrativa terminou. Entra novamente.'); return; }
+  const products = new Set(interests.map((item) => item.productId)).size;
+  const buyers = new Set(interests.map((item) => item.userId)).size;
+  document.querySelector('#interest-stats').innerHTML = `<div class="opportunity-stat"><strong>${interests.length}</strong>Interesses recebidos</div><div class="opportunity-stat"><strong>${products}</strong>Produtos com interesse</div><div class="opportunity-stat"><strong>${buyers}</strong>Clientes interessados</div>`;
+  if (!interests.length) { interestList.innerHTML = '<div class="empty">Ainda não há interesses registados. Quando um cliente tocar em “Tenho interesse”, aparece aqui.</div>'; return; }
+  interestList.innerHTML = interests.map((item) => {
+    const contacts = [item.userPhone ? `<a href="tel:${esc(item.userPhone)}">${esc(item.userPhone)}</a>` : '', item.userEmail ? `<a href="mailto:${esc(item.userEmail)}">${esc(item.userEmail)}</a>` : ''].filter(Boolean).join(' · ');
+    const price = typeof item.productPrice === 'number' ? ` · ${currency.format(item.productPrice)} Kz` : '';
+    const status = item.productStatus ? ` · ${esc(productLabel({ status: item.productStatus }))}` : '';
+    return `<article class="admin-card"><div><span class="status">Interesse</span><h2>${esc(item.productTitle)}${price}</h2><p class="muted">Cliente: ${esc(item.name || 'Sem nome')}${status}</p><p>${contacts || '<span class="muted">Contacto indisponível</span>'}</p><p class="muted">Registado em ${new Date(item.createdAt).toLocaleString('pt-AO')}</p></div></article>`;
+  }).join('');
+}
 async function refreshSettings() {
   const { response, result } = await request('/api/admin/settings');
   if (response.status === 401 || response.status === 403) { showLogin('A sessão administrativa terminou. Entra novamente.'); return; }
   const input = document.querySelector('#promo-form input[name="promoText"]');
   if (response.ok && input) input.value = result.promoText || '';
 }
-async function refreshAll() { await Promise.all([refreshProducts(), refreshOpportunities(), refreshLeads(), refreshRemovals(), refreshSettings()]); }
+async function refreshAll() { await Promise.all([refreshProducts(), refreshInterests(), refreshOpportunities(), refreshLeads(), refreshRemovals(), refreshSettings()]); }
 async function checkAdminSession() {
   const [{ response, result }, { result: setup }] = await Promise.all([request('/api/auth/me'), request('/api/auth/admin-setup')]);
   document.querySelector('#bootstrap-box').classList.toggle('hidden', !setup.available);
@@ -126,10 +155,12 @@ for (const tab of document.querySelectorAll('[data-admin-tab]')) tab.addEventLis
   const selected = tab.dataset.adminTab;
   document.querySelectorAll('[data-admin-tab]').forEach((item) => item.classList.toggle('active', item === tab));
   document.querySelector('#products-section').classList.toggle('hidden', selected !== 'products');
+  document.querySelector('#interests-section').classList.toggle('hidden', selected !== 'interests');
   document.querySelector('#promo-section').classList.toggle('hidden', selected !== 'promo');
   document.querySelector('#removals-section').classList.toggle('hidden', selected !== 'removals');
   document.querySelector('#opportunities-section').classList.toggle('hidden', selected !== 'opportunities');
   document.querySelector('#leads-section').classList.toggle('hidden', selected !== 'leads');
+  if (selected === 'interests') await refreshInterests();
   if (selected === 'promo') await refreshSettings();
   if (selected === 'removals') await refreshRemovals();
   if (selected === 'opportunities') await refreshOpportunities();

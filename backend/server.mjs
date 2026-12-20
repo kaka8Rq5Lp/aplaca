@@ -479,7 +479,10 @@ async function handleRequest(req, res) {
       const input = await body(req);
       const product = store.products.find((p) => p.id === input.productId && p.status === 'publicado');
       if (!product) return send(res, 404, { error: 'Produto indisponível.' });
+      const existing = (store.interests || []).find((item) => item.productId === product.id && item.userId === user.id);
+      if (existing) return send(res, 200, { interest: existing, duplicate: true, message: 'Já demonstraste interesse neste produto. A equipa APlaca vai contactar-te.' });
       const interest = { id: randomUUID(), productId: product.id, userId: user.id, name: user.name, createdAt: new Date().toISOString() };
+      store.interests ||= [];
       store.interests.unshift(interest);
       await saveStore(store);
       return send(res, 201, { interest, message: 'Interesse enviado. Isto não conclui a venda.' });
@@ -583,6 +586,22 @@ async function handleRequest(req, res) {
       await saveStore(store);
       return send(res, 200, { ok: true });
     }
+    if (path === '/api/admin/interests' && method === 'GET') {
+      const interests = (store.interests || []).map((interest) => {
+        const product = store.products.find((item) => item.id === interest.productId);
+        const buyer = store.users.find((item) => item.id === interest.userId);
+        return {
+          ...interest,
+          name: interest.name || buyer?.name || '',
+          productTitle: product?.title || 'Produto removido',
+          productPrice: product?.price ?? null,
+          productStatus: product?.status || null,
+          userPhone: buyer?.phone || '',
+          userEmail: buyer?.email || '',
+        };
+      });
+      return send(res, 200, interests);
+    }
     if (path === '/api/admin/leads' && method === 'GET') return send(res, 200, store.leads);
     const leadStatusMatch = path.match(/^\/api\/admin\/leads\/([^/]+)\/status$/);
     if (leadStatusMatch && method === 'POST') {
@@ -643,22 +662,29 @@ async function handleRequest(req, res) {
       if (action === 'publish') {
         if (product.status !== 'submetido') return send(res, 409, { error: 'Só produtos submetidos podem ser publicados.' });
         product.status = 'publicado';
-      } else if (action === 'feature') {
-        const input = await body(req);
-        if (typeof input.featured !== 'boolean') return send(res, 400, { error: 'Indica se o produto deve estar em destaque.' });
-        product.featured = input.featured;
-      } else if (action === 'payment') {
-        product.paymentConfirmed = true;
-        product.paymentConfirmedAt = new Date().toISOString();
-      } else if (action === 'delivery') {
-        product.deliveryConfirmed = true;
-        product.deliveryConfirmedAt = new Date().toISOString();
       } else {
-        if (!product.paymentConfirmed || !product.deliveryConfirmed) {
-          return send(res, 409, { error: 'A venda exige pagamento e entrega confirmados.' });
+        if (product.status === 'vendido') return send(res, 409, { error: 'A venda já foi concluída. Este produto está num estado final.' });
+        if (product.status !== 'publicado') return send(res, 409, { error: 'Esta ação só está disponível para produtos publicados.' });
+        if (action === 'feature') {
+          const input = await body(req);
+          if (typeof input.featured !== 'boolean') return send(res, 400, { error: 'Indica se o produto deve estar em destaque.' });
+          if (product.featured === input.featured) return send(res, 409, { error: input.featured ? 'O produto já está em destaque.' : 'O produto já não está em destaque.' });
+          product.featured = input.featured;
+        } else if (action === 'payment') {
+          if (product.paymentConfirmed) return send(res, 409, { error: 'O pagamento já foi confirmado.' });
+          product.paymentConfirmed = true;
+          product.paymentConfirmedAt = new Date().toISOString();
+        } else if (action === 'delivery') {
+          if (product.deliveryConfirmed) return send(res, 409, { error: 'A entrega já foi confirmada.' });
+          product.deliveryConfirmed = true;
+          product.deliveryConfirmedAt = new Date().toISOString();
+        } else {
+          if (!product.paymentConfirmed || !product.deliveryConfirmed) {
+            return send(res, 409, { error: 'A venda exige pagamento e entrega confirmados.' });
+          }
+          product.status = 'vendido';
+          product.soldAt = new Date().toISOString();
         }
-        product.status = 'vendido';
-        product.soldAt = new Date().toISOString();
       }
       product.updatedAt = new Date().toISOString();
       await saveStore(store);

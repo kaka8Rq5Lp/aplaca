@@ -70,12 +70,25 @@ productList.addEventListener('click', (event) => {
   main.src = thumb.dataset.src;
   gallery.querySelectorAll('[data-gallery-thumb]').forEach((item) => item.classList.toggle('active', item === thumb));
 });
+const pendingInterests = new Set();
+async function sendInterest(productId, button) {
+  if (!productId || pendingInterests.has(productId)) return;
+  pendingInterests.add(productId);
+  const label = button?.textContent;
+  if (button) { button.disabled = true; button.textContent = 'A enviar...'; }
+  try {
+    const { response, result } = await request('/api/interests', { method: 'POST', body: JSON.stringify({ productId }) });
+    if (response.status === 401) { window.alert('Inicia sessão para demonstrares interesse.'); return; }
+    window.alert(result.message || result.error || 'Não foi possível enviar o interesse.');
+  } finally {
+    pendingInterests.delete(productId);
+    if (button) { button.disabled = false; button.textContent = label || 'Tenho interesse'; }
+  }
+}
 productList.addEventListener('click', async (event) => {
   const button = event.target.closest('[data-interest]');
   if (!button) return;
-  const { response, result } = await request('/api/interests', { method: 'POST', body: JSON.stringify({ productId: button.dataset.interest }) });
-  if (response.status === 401) { window.alert('Inicia sessão para demonstrares interesse.'); return; }
-  window.alert(result.message || result.error);
+  await sendInterest(button.dataset.interest, button);
 });
 
 const lightbox = document.createElement('div');
