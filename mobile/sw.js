@@ -1,4 +1,4 @@
-const CACHE = 'aplaca-v2';
+const CACHE = 'aplaca-v3';
 const ASSETS = [
   '/',
   '/styles.css',
@@ -52,6 +52,7 @@ self.addEventListener('fetch', (event) => {
       if (request.mode === 'navigate') {
         const home = await caches.match('/');
         if (home) return home;
+        return new Response('<!doctype html><html lang="pt-AO"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>APlaca</title><body style="font-family:sans-serif;text-align:center;padding:40px"><h1>APlaca</h1><p>Sem ligação à Internet. Tenta novamente.</p></body></html>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
       }
       return Response.error();
     }
