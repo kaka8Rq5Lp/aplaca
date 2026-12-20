@@ -1,20 +1,15 @@
 (() => {
   const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   if (standalone) return;
-  const STORAGE_KEY = 'aplaca-install-dismissed-until';
-  const dismissedUntil = Number(localStorage.getItem(STORAGE_KEY) || 0);
-  if (dismissedUntil > Date.now()) return;
+  const isMobile = window.matchMedia('(max-width: 720px)').matches;
+  if (!isMobile) return;
 
   let deferredPrompt = null;
   let banner = null;
+  let manualTimer = null;
 
   function hide() {
     if (banner) { banner.remove(); banner = null; }
-  }
-
-  function dismiss() {
-    localStorage.setItem(STORAGE_KEY, String(Date.now() + 7 * 24 * 60 * 60 * 1000));
-    hide();
   }
 
   function show({ text, action, onAction }) {
@@ -44,17 +39,21 @@
     close.className = 'install-banner-close';
     close.setAttribute('aria-label', 'Fechar');
     close.textContent = '×';
-    close.addEventListener('click', dismiss);
+    close.addEventListener('click', hide);
     banner.append(close);
     document.body.append(banner);
   }
 
-  const isMobile = window.matchMedia('(max-width: 720px)').matches;
+  function showManualInstructions(text) {
+    if (deferredPrompt) return;
+    show({ text });
+  }
 
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     deferredPrompt = event;
-    if (!isMobile) return;
+    if (manualTimer) { clearTimeout(manualTimer); manualTimer = null; }
+    hide();
     show({
       text: 'Instala a APlaca no teu telemóvel',
       action: 'Instalar',
@@ -68,16 +67,18 @@
     });
   });
 
-  window.addEventListener('appinstalled', () => {
-    hide();
-    localStorage.setItem(STORAGE_KEY, String(Date.now() + 365 * 24 * 60 * 60 * 1000));
-  });
+  window.addEventListener('appinstalled', hide);
 
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+
   if (isIOS && isSafari) {
-    setTimeout(() => {
-      show({ text: 'Instala a APlaca: toca em Partilhar e em "Adicionar ao ecrã principal".' });
+    manualTimer = setTimeout(() => {
+      showManualInstructions('Instala a APlaca: toca em Partilhar e em "Adicionar ao ecrã principal".');
     }, 2500);
+  } else {
+    manualTimer = setTimeout(() => {
+      showManualInstructions('Instala a APlaca: abre o menu do browser e escolhe "Instalar app" ou "Adicionar ao ecrã principal".');
+    }, 3000);
   }
 })();
