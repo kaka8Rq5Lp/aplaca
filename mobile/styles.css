@@ -138,8 +138,8 @@ body.promo-v2 .promo-thumb,body.promo-v2 .promo-slide-product:hover .promo-thumb
 .install-banner-close{flex:0 0 auto;border:0;background:transparent;color:#94a3b8;font:700 20px/1 'DM Sans';padding:4px 6px;cursor:pointer}
 .install-banner-close:hover{color:#fff}
 
-html.native-app{background:#0b1524}
-html.native-app::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#0b1524;z-index:500;pointer-events:none}
+html.native-app{background:#0e1a2b}
+html.native-app::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#0e1a2b;z-index:500;pointer-events:none}
 html.native-app body{padding-top:env(safe-area-inset-top,0px)}
 html.native-app .promo-bar{top:env(safe-area-inset-top,0px)}
 html.native-app body.promo-v2 .topbar{top:calc(64px + env(safe-area-inset-top,0px))}

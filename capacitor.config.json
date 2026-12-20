@@ -15,11 +15,11 @@
       "launchAutoHide": true,
       "backgroundColor": "#0e1a2b",
       "showSpinner": false,
-      "androidScaleType": "CENTER_CROP"
+      "androidScaleType": "FIT_CENTER"
     },
     "StatusBar": {
       "style": "DARK",
-      "backgroundColor": "#0b1524"
+      "backgroundColor": "#0e1a2b"
     },
     "SystemBars": {
       "style": "DARK",

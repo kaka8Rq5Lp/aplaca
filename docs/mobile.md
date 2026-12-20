@@ -9,7 +9,7 @@ PWA instalada).
 - **Nome:** APlaca
 - **Web assets:** `mobile/` (copiados para `android/` e `ios/` pelo `cap sync`)
 - **API em modo nativo:** `https://aplaca.onrender.com` (definido em `mobile/native.js`)
-- **Ícone e splash:** `assets/icon-only.png`, `assets/splash.png` e `assets/splash-dark.png`
+- **Ícone e splash:** `assets/logo.png` (logótipo APlaca transparente, fundo azul-marinho `#0e1a2b`)
 
 ## Como o modo nativo funciona
 
@@ -162,12 +162,26 @@ própria (keystore Android e certificado/perfil Apple + conta Apple Developer).
 
 ## Ícones e splash screens
 
-As imagens finais já foram geradas a partir de `assets/`. Para regenerar após alterar
-as imagens fonte:
+As imagens finais (Android e iOS) são geradas a partir de `assets/logo.png` em modo
+*Easy Mode* do `@capacitor/assets`: o logótipo transparente é composto sobre o fundo azul-marinho
+da marca (`#0e1a2b`), incluindo os ícones adaptativos Android (foreground + background
+`#0e1a2b`) e o splash screen. Para regenerar após alterar o logótipo:
 
 ```powershell
-npx capacitor-assets generate --android --ios
+npx capacitor-assets generate --android --iconBackgroundColor "#0e1a2b" --iconBackgroundColorDark "#0e1a2b" --splashBackgroundColor "#0e1a2b" --splashBackgroundColorDark "#0e1a2b" --logoSplashScale 0.45
+npx capacitor-assets generate --ios --iconBackgroundColor "#0e1a2b" --iconBackgroundColorDark "#0e1a2b" --splashBackgroundColor "#0e1a2b" --splashBackgroundColorDark "#0e1a2b" --logoSplashScale 0.29
 ```
+
+Os ícones legacy `mipmap-*/ic_launcher.png` e `ic_launcher_round.png` devem ser
+recompostos sobre o mesmo fundo `#0e1a2b` (o gerador em Easy Mode deixa esses PNGs com
+fundo transparente).
+
+Em Android 12+ o splash de arranque usa `Theme.SplashScreen` com
+`windowSplashScreenBackground = @color/aplaca_window_background` e
+`windowSplashScreenAnimatedIcon = @mipmap/ic_launcher`
+(`android/app/src/main/res/values/styles.xml`). Os PNGs em `drawable-*/splash.png`
+servem de fallback para o splash clássico (API < 31 ou se o plugin usar o caminho
+legado).
 
 ## Notas
 
