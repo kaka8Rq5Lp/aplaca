@@ -43,9 +43,37 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             build
 
+      - name: Build for iOS Device (unsigned)
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ios/build-device \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p ios/ipa/Payload
+          cp -R ios/build-device/Build/Products/Release-iphoneos/App.app ios/ipa/Payload/
+          cd ios/ipa
+          zip -qry APlaca-unsigned.ipa Payload
+          ls -l APlaca-unsigned.ipa
+
       - name: Upload Simulator app
         uses: actions/upload-artifact@v4
         with:
           name: aplaca-ios-simulator-app
           path: ios/build/Build/Products/Debug-iphonesimulator/App.app
+          if-no-files-found: error
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: aplaca-ios-unsigned-ipa
+          path: ios/ipa/APlaca-unsigned.ipa
           if-no-files-found: error
