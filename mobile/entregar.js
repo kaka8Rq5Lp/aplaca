@@ -10,18 +10,49 @@ let publishImages = [];
 let imagePreparing = false;
 
 async function request(url, options = {}) {
+  const { timeoutMs = 20000, ...fetchOptions } = options;
   const target = window.APLACA_API_BASE && url.startsWith('/api/') ? `${window.APLACA_API_BASE}${url}` : url;
-  const response = await fetch(target, {
-    credentials: 'include',
-    ...options,
-    headers: {
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(window.APLACA_NATIVE ? { 'X-APlaca-Client': 'native' } : {}),
-      ...options.headers,
-    },
-  });
-  const result = await response.json();
-  return { response, result };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    let response;
+    try {
+      response = await fetch(target, {
+        credentials: 'include',
+        ...fetchOptions,
+        signal: controller.signal,
+        headers: {
+          ...(fetchOptions.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(window.APLACA_NATIVE ? { 'X-APlaca-Client': 'native' } : {}),
+          ...fetchOptions.headers,
+        },
+      });
+    } catch (error) {
+      if (error?.name === 'AbortError') throw new Error('O pedido demorou demasiado. Tenta novamente.');
+      throw new Error('Não foi possível ligar ao servidor. Verifica a tua ligação à Internet.');
+    }
+    let text;
+    try { text = await response.text(); }
+    catch (error) {
+      if (error?.name === 'AbortError') throw new Error('O pedido demorou demasiado. Tenta novamente.');
+      throw new Error('A ligação foi interrompida. Tenta novamente.');
+    }
+    let result = {};
+    if (text) {
+      try { result = JSON.parse(text); }
+      catch {
+        if (response.ok) throw new Error('O servidor devolveu uma resposta inválida. Tenta novamente.');
+        result = { error: `Não foi possível concluir o pedido (erro ${response.status}).` };
+      }
+    }
+    if (!response.ok && !result.error) result.error = `Não foi possível concluir o pedido (erro ${response.status}).`;
+    return { response, result };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function setFormBusy(form, busy) {
+  for (const button of form.querySelectorAll('button[type="submit"], button:not([type])')) button.disabled = busy;
 }
 function readAsDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -91,20 +122,28 @@ function statusName(status) {
 }
 const publishedStatuses = ['publicado', 'reservado', 'vendido', 'suspenso'];
 async function loadProfile() {
-  const { response, result } = await request('/api/me/products');
   const target = document.querySelector('#my-products');
-  if (!response.ok) { target.innerHTML = '<p class="muted">Não foi possível carregar os teus produtos.</p>'; return; }
-  if (!result.length) { target.innerHTML = '<p class="muted">Ainda não entregaste produtos à Placa.</p>'; return; }
-  target.innerHTML = result.map((product) => {
-    const images = productImages(product);
-    const cover = images[0];
-    const published = publishedStatuses.includes(product.status);
-    const thumbs = images.map((src, index) => `<div class="my-image"><img src="${escapeHtml(src)}" alt="Fotografia ${index + 1}"><button type="button" class="my-image-remove" data-remove-my-image="${escapeHtml(product.id)}" data-image-index="${index}" data-published="${published}" aria-label="Remover fotografia ${index + 1}">×</button></div>`).join('');
-    const hasMany = images.length > 1;
-    return `<article class="my-product"><div class="my-product-row"><div class="my-product-info">${cover ? `<img class="my-product-photo" src="${escapeHtml(cover)}" alt="">` : ''}<strong>${escapeHtml(product.title)} · ${new Intl.NumberFormat('pt-AO', { maximumFractionDigits: 0 }).format(product.price)} Kz</strong></div><div class="my-product-actions"><span class="status-pill">${escapeHtml(statusName(product.status))}</span>${hasMany ? `<button type="button" class="my-photos-toggle" data-toggle-my-images aria-expanded="false">Gerir fotos (${images.length})</button>` : ''}</div></div><div class="my-images hidden">${thumbs}</div><p class="my-product-message" role="status"></p></article>`;
-  }).join('');
+  try {
+    const { response, result } = await request('/api/me/products');
+    if (!response.ok || !Array.isArray(result)) {
+      target.innerHTML = `<p class="muted">${escapeHtml(result.error || 'Não foi possível carregar os teus produtos.')} <button type="button" class="secondary-button" data-retry-profile>Tentar novamente</button></p>`;
+      return;
+    }
+    if (!result.length) { target.innerHTML = '<p class="muted">Ainda não entregaste produtos à Placa.</p>'; return; }
+    target.innerHTML = result.map((product) => {
+      const images = productImages(product);
+      const cover = images[0];
+      const published = publishedStatuses.includes(product.status);
+      const thumbs = images.map((src, index) => `<div class="my-image"><img src="${escapeHtml(src)}" alt="Fotografia ${index + 1}"><button type="button" class="my-image-remove" data-remove-my-image="${escapeHtml(product.id)}" data-image-index="${index}" data-published="${published}" aria-label="Remover fotografia ${index + 1}">×</button></div>`).join('');
+      const hasMany = images.length > 1;
+      return `<article class="my-product"><div class="my-product-row"><div class="my-product-info">${cover ? `<img class="my-product-photo" src="${escapeHtml(cover)}" alt="">` : ''}<strong>${escapeHtml(product.title)} · ${new Intl.NumberFormat('pt-AO', { maximumFractionDigits: 0 }).format(product.price)} Kz</strong></div><div class="my-product-actions"><span class="status-pill">${escapeHtml(statusName(product.status))}</span>${hasMany ? `<button type="button" class="my-photos-toggle" data-toggle-my-images aria-expanded="false">Gerir fotos (${images.length})</button>` : ''}</div></div><div class="my-images hidden">${thumbs}</div><p class="my-product-message" role="status"></p></article>`;
+    }).join('');
+  } catch (error) {
+    target.innerHTML = `<p class="muted">${escapeHtml(error.message || 'Não foi possível carregar os teus produtos.')} <button type="button" class="secondary-button" data-retry-profile>Tentar novamente</button></p>`;
+  }
 }
 document.querySelector('#my-products').addEventListener('click', (event) => {
+  if (event.target.closest('[data-retry-profile]')) { loadProfile(); return; }
   const toggle = event.target.closest('[data-toggle-my-images]');
   if (!toggle) return;
   const list = toggle.closest('.my-product')?.querySelector('.my-images');
@@ -115,23 +154,35 @@ document.querySelector('#my-products').addEventListener('click', (event) => {
 });
 document.querySelector('#my-products').addEventListener('click', async (event) => {
   const button = event.target.closest('[data-remove-my-image]');
-  if (!button) return;
+  if (!button || button.disabled) return;
   const productId = button.dataset.removeMyImage;
   const imageIndex = button.dataset.imageIndex;
   const published = button.dataset.published === 'true';
   const message = button.closest('.my-product')?.querySelector('.my-product-message');
   if (published) {
     if (!window.confirm('Este produto já foi publicado. Queres enviar um pedido à equipa APlaca para remover esta fotografia?')) return;
-    const { response, result } = await request(`/api/me/products/${encodeURIComponent(productId)}/images/${imageIndex}/removal-request`, { method: 'POST' });
-    if (!response.ok) { if (message) message.textContent = result.error || 'Não foi possível enviar o pedido.'; return; }
-    if (message) message.textContent = result.message || 'Pedido de remoção enviado à equipa APlaca.';
-    button.disabled = true; button.textContent = '…';
+    button.disabled = true;
+    try {
+      const { response, result } = await request(`/api/me/products/${encodeURIComponent(productId)}/images/${imageIndex}/removal-request`, { method: 'POST' });
+      if (!response.ok) { if (message) message.textContent = result.error || 'Não foi possível enviar o pedido.'; button.disabled = false; return; }
+      if (message) message.textContent = result.message || 'Pedido de remoção enviado à equipa APlaca.';
+      button.textContent = '…';
+    } catch (error) {
+      if (message) message.textContent = error.message || 'Não foi possível enviar o pedido. Tenta novamente.';
+      button.disabled = false;
+    }
     return;
   }
   if (!window.confirm('Remover esta fotografia?')) return;
-  const { response, result } = await request(`/api/me/products/${encodeURIComponent(productId)}/images/${imageIndex}`, { method: 'DELETE' });
-  if (!response.ok) { if (message) message.textContent = result.error || 'Não foi possível remover.'; return; }
-  await loadProfile();
+  button.disabled = true;
+  try {
+    const { response, result } = await request(`/api/me/products/${encodeURIComponent(productId)}/images/${imageIndex}`, { method: 'DELETE' });
+    if (!response.ok) { if (message) message.textContent = result.error || 'Não foi possível remover.'; button.disabled = false; return; }
+    await loadProfile();
+  } catch (error) {
+    if (message) message.textContent = error.message || 'Não foi possível remover. Tenta novamente.';
+    button.disabled = false;
+  }
 });
 async function setUser(user) {
   const isCustomer = user?.role === 'user';
@@ -143,6 +194,7 @@ async function setUser(user) {
   document.querySelector('#signed-out-copy').classList.toggle('hidden', loggedIn);
   document.querySelector('#profile-view').classList.toggle('hidden', !isCustomer);
   document.querySelector('#admin-account-view').classList.toggle('hidden', !isAdmin);
+  if (!isCustomer) resetPublishDraft();
   if (isCustomer) {
     document.querySelector('#profile-name').textContent = user.name;
     document.querySelector('#profile-contact').textContent = `${user.phone} · ${user.email}`;
@@ -151,7 +203,7 @@ async function setUser(user) {
   if (isAdmin) document.querySelector('#admin-account-name').textContent = user.name;
 }
 async function logout() {
-  await request('/api/auth/logout', { method: 'POST' });
+  try { await request('/api/auth/logout', { method: 'POST' }); } catch {}
   await setUser(null);
   showAuthForm('login-form');
 }
@@ -162,41 +214,71 @@ for (const [formId, endpoint] of [['register-form', '/api/auth/register'], ['log
   document.querySelector(`#${formId}`).addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
+    if (form.dataset.busy === '1') return;
     const message = form.querySelector('[data-message]');
     const values = Object.fromEntries(new FormData(form));
     const payload = formId === 'login-form' ? { identifier: values.identifier, password: values.password } : values;
-    const { response, result } = await request(endpoint, { method: 'POST', body: JSON.stringify(payload) });
-    if (!response.ok) { message.textContent = result.error || 'Não foi possível entrar.'; return; }
-    form.reset(); message.textContent = '';
-    await setUser(result.user);
+    form.dataset.busy = '1'; setFormBusy(form, true); message.textContent = '';
+    try {
+      const { response, result } = await request(endpoint, { method: 'POST', body: JSON.stringify(payload) });
+      if (!response.ok) { message.textContent = result.error || 'Não foi possível entrar.'; return; }
+      form.reset(); message.textContent = '';
+      await setUser(result.user);
+    } catch (error) {
+      message.textContent = error.message || 'Não foi possível entrar. Tenta novamente.';
+    } finally {
+      delete form.dataset.busy; setFormBusy(form, false);
+    }
   });
 }
 document.querySelector('#forgot-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
+  if (form.dataset.busy === '1') return;
   const message = form.querySelector('[data-message]');
   const step = form.querySelector('#forgot-code-step');
   const values = Object.fromEntries(new FormData(form));
   if (!step.classList.contains('hidden')) {
     if (values.password !== values.confirm) { message.textContent = 'As palavras-passe não coincidem.'; return; }
-    const { response, result } = await request('/api/auth/reset-code', { method: 'POST', body: JSON.stringify({ identifier: values.identifier, code: values.code, password: values.password }) });
-    message.textContent = result.message || result.error;
-    if (response.ok) {
-      form.reset(); step.classList.add('hidden');
-      for (const field of step.querySelectorAll('input')) field.disabled = true;
-      setTimeout(() => showAuthForm('login-form'), 1500);
+    form.dataset.busy = '1'; setFormBusy(form, true); message.textContent = '';
+    try {
+      const { response, result } = await request('/api/auth/reset-code', { method: 'POST', body: JSON.stringify({ identifier: values.identifier, code: values.code, password: values.password }) });
+      message.textContent = result.message || result.error || 'Não foi possível redefinir a palavra-passe.';
+      if (response.ok) {
+        form.reset(); step.classList.add('hidden');
+        for (const field of step.querySelectorAll('input')) field.disabled = true;
+        setTimeout(() => showAuthForm('login-form'), 1500);
+      }
+    } catch (error) {
+      message.textContent = error.message || 'Não foi possível redefinir a palavra-passe. Tenta novamente.';
+    } finally {
+      delete form.dataset.busy; setFormBusy(form, false);
     }
     return;
   }
+  form.dataset.busy = '1'; setFormBusy(form, true);
   for (const field of step.querySelectorAll('input')) field.disabled = true;
-  const { response, result } = await request('/api/auth/forgot', { method: 'POST', body: JSON.stringify({ identifier: values.identifier }) });
-  message.textContent = result.message || result.error;
-  if (response.ok) {
-    step.classList.remove('hidden');
-    for (const field of step.querySelectorAll('input')) field.disabled = false;
-    form.querySelector('input[name="code"]')?.focus();
+  message.textContent = '';
+  try {
+    const { response, result } = await request('/api/auth/forgot', { method: 'POST', body: JSON.stringify({ identifier: values.identifier }) });
+    message.textContent = result.message || result.error || 'Não foi possível enviar o código.';
+    if (response.ok) {
+      step.classList.remove('hidden');
+      for (const field of step.querySelectorAll('input')) field.disabled = false;
+      form.querySelector('input[name="code"]')?.focus();
+    }
+  } catch (error) {
+    message.textContent = error.message || 'Não foi possível enviar o código. Tenta novamente.';
+  } finally {
+    delete form.dataset.busy; setFormBusy(form, false);
   }
 });
+function resetPublishDraft() {
+  publishForm.reset();
+  publishImages = [];
+  renderImagePreviews();
+  publishMessage.textContent = '';
+}
 function renderImagePreviews() {
   imageCount.textContent = `${publishImages.length}/${maxProductImages}`;
   if (!publishImages.length) { imagePreview.classList.add('hidden'); imagePreview.innerHTML = ''; return; }
@@ -233,19 +315,27 @@ imageInput.addEventListener('change', async () => {
 });
 publishForm.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (publishForm.dataset.busy === '1') return;
   if (imagePreparing) { publishMessage.textContent = 'A preparar as fotografias. Tenta novamente em instantes.'; return; }
   if (!publishImages.length) { publishMessage.textContent = 'Inclui pelo menos uma fotografia do produto antes de enviar.'; return; }
   const values = Object.fromEntries(new FormData(publishForm));
   delete values.image;
   values.image = publishImages[0];
   values.images = publishImages;
-  const { response, result } = await request('/api/products', { method: 'POST', body: JSON.stringify(values) });
-  if (!response.ok) { publishMessage.textContent = result.error || 'Não foi possível enviar.'; return; }
-  publishForm.reset();
-  publishImages = [];
-  renderImagePreviews();
-  publishMessage.textContent = 'Produto entregue à Placa. A equipa vai revê-lo antes de o publicar.';
-  await loadProfile();
+  publishForm.dataset.busy = '1'; setFormBusy(publishForm, true); publishMessage.textContent = '';
+  try {
+    const { response, result } = await request('/api/products', { method: 'POST', body: JSON.stringify(values), timeoutMs: 60000 });
+    if (!response.ok) { publishMessage.textContent = result.error || 'Não foi possível enviar.'; return; }
+    publishForm.reset();
+    publishImages = [];
+    renderImagePreviews();
+    publishMessage.textContent = 'Produto entregue à Placa. A equipa vai revê-lo antes de o publicar.';
+    await loadProfile();
+  } catch (error) {
+    publishMessage.textContent = error.message || 'Não foi possível enviar. Tenta novamente.';
+  } finally {
+    delete publishForm.dataset.busy; setFormBusy(publishForm, false);
+  }
 });
 function enhancePasswordFields(scope = document) {
   for (const input of scope.querySelectorAll('input[type="password"]')) {
@@ -273,20 +363,36 @@ const resetToken = new URLSearchParams(location.search).get('reset');
 document.querySelector('#reset-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
+  if (form.dataset.busy === '1') return;
   const message = form.querySelector('[data-message]');
   const values = Object.fromEntries(new FormData(form));
-  const { response, result } = await request('/api/auth/reset', { method: 'POST', body: JSON.stringify({ token: resetToken, password: values.password }) });
-  message.textContent = result.message || result.error;
-  if (response.ok) { history.replaceState({}, '', '/entregar.html'); setTimeout(() => showAuthForm('login-form'), 1200); }
+  form.dataset.busy = '1'; setFormBusy(form, true); message.textContent = '';
+  try {
+    const { response, result } = await request('/api/auth/reset', { method: 'POST', body: JSON.stringify({ token: resetToken, password: values.password }) });
+    message.textContent = result.message || result.error || 'Não foi possível guardar a palavra-passe.';
+    if (response.ok) { history.replaceState({}, '', '/entregar.html'); setTimeout(() => showAuthForm('login-form'), 1200); }
+  } catch (error) {
+    message.textContent = error.message || 'Não foi possível guardar a palavra-passe. Tenta novamente.';
+  } finally {
+    delete form.dataset.busy; setFormBusy(form, false);
+  }
 });
 enhancePasswordFields();
-renderImagePreviews();
+resetPublishDraft();
 (async () => {
-  const { response, result } = await request('/api/auth/me');
-  if (resetToken) { await setUser(null); showAuthForm('reset-form'); return; }
-  await setUser(response.ok ? result.user : null);
-  if (!response.ok) {
-    showAuthForm('login-form');
-    document.querySelector('#login-form input[name="identifier"]')?.focus();
+  try {
+    const { response, result } = await request('/api/auth/me');
+    if (resetToken) { await setUser(null); showAuthForm('reset-form'); return; }
+    await setUser(response.ok ? result.user : null);
+    if (!response.ok) {
+      showAuthForm('login-form');
+      document.querySelector('#login-form input[name="identifier"]')?.focus();
+    }
+  } catch (error) {
+    await setUser(null);
+    showAuthForm(resetToken ? 'reset-form' : 'login-form');
+    const form = document.querySelector(resetToken ? '#reset-form' : '#login-form');
+    const message = form?.querySelector('[data-message]');
+    if (message) message.textContent = error.message || 'Não foi possível ligar ao servidor. Tenta novamente.';
   }
 })();

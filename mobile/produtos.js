@@ -8,18 +8,46 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 }
 async function request(url, options = {}) {
+  const { timeoutMs = 20000, ...fetchOptions } = options;
   const target = window.APLACA_API_BASE && url.startsWith('/api/') ? `${window.APLACA_API_BASE}${url}` : url;
-  const response = await fetch(target, {
-    credentials: 'include',
-    ...options,
-    headers: {
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(window.APLACA_NATIVE ? { 'X-APlaca-Client': 'native' } : {}),
-      ...options.headers,
-    },
-  });
-  const result = await response.json();
-  return { response, result };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    let response;
+    try {
+      response = await fetch(target, {
+        credentials: 'include',
+        ...fetchOptions,
+        signal: controller.signal,
+        headers: {
+          ...(fetchOptions.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(window.APLACA_NATIVE ? { 'X-APlaca-Client': 'native' } : {}),
+          ...fetchOptions.headers,
+        },
+      });
+    } catch (error) {
+      if (error?.name === 'AbortError') throw new Error('O pedido demorou demasiado. Tenta novamente.');
+      throw new Error('Não foi possível ligar ao servidor. Verifica a tua ligação à Internet.');
+    }
+    let text;
+    try { text = await response.text(); }
+    catch (error) {
+      if (error?.name === 'AbortError') throw new Error('O pedido demorou demasiado. Tenta novamente.');
+      throw new Error('A ligação foi interrompida. Tenta novamente.');
+    }
+    let result = {};
+    if (text) {
+      try { result = JSON.parse(text); }
+      catch {
+        if (response.ok) throw new Error('O servidor devolveu uma resposta inválida. Tenta novamente.');
+        result = { error: `Não foi possível concluir o pedido (erro ${response.status}).` };
+      }
+    }
+    if (!response.ok && !result.error) result.error = `Não foi possível concluir o pedido (erro ${response.status}).`;
+    return { response, result };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 function productImages(product) {
   if (Array.isArray(product.images) && product.images.length) return product.images.filter(Boolean);
@@ -80,12 +108,15 @@ async function sendInterest(productId, button) {
     const { response, result } = await request('/api/interests', { method: 'POST', body: JSON.stringify({ productId }) });
     if (response.status === 401) { window.alert('Inicia sessão para demonstrares interesse.'); return; }
     window.alert(result.message || result.error || 'Não foi possível enviar o interesse.');
+  } catch (error) {
+    window.alert(error.message || 'Não foi possível enviar o interesse. Tenta novamente.');
   } finally {
     pendingInterests.delete(productId);
     if (button) { button.disabled = false; button.textContent = label || 'Tenho interesse'; }
   }
 }
 productList.addEventListener('click', async (event) => {
+  if (event.target.closest('[data-retry-products]')) { await loadProducts(); return; }
   const button = event.target.closest('[data-interest]');
   if (!button) return;
   await sendInterest(button.dataset.interest, button);
@@ -233,19 +264,38 @@ function applyLeadAttribution() {
 applyLeadAttribution();
 leadForm.addEventListener('submit', async (event) => {
   event.preventDefault();
+  const submit = leadForm.querySelector('button[type="submit"]');
+  if (submit?.disabled) return;
   const fields = Object.fromEntries(new FormData(leadForm));
   fields.consent = leadForm.elements.consent.checked;
   const message = document.querySelector('#lead-message');
-  const { response, result } = await request('/api/leads', { method: 'POST', body: JSON.stringify(fields) });
-  if (!response.ok) { message.textContent = result.error || 'Não foi possível enviar o pedido.'; return; }
-  leadForm.reset();
-  applyLeadAttribution();
-  message.textContent = result.message;
+  message.textContent = '';
+  if (submit) submit.disabled = true;
+  try {
+    const { response, result } = await request('/api/leads', { method: 'POST', body: JSON.stringify(fields) });
+    if (!response.ok) { message.textContent = result.error || 'Não foi possível enviar o pedido.'; return; }
+    leadForm.reset();
+    applyLeadAttribution();
+    message.textContent = result.message || 'Pedido recebido.';
+  } catch (error) {
+    message.textContent = error.message || 'Não foi possível enviar o pedido. Tenta novamente.';
+  } finally {
+    if (submit) submit.disabled = false;
+  }
 });
 
-(async () => {
-  const { response, result: products } = await request('/api/products');
-  if (!response.ok) { productList.innerHTML = '<div class="empty">Não foi possível carregar os produtos.</div>'; return; }
-  allProducts = products;
-  renderProducts(allProducts);
-})();
+function errorBlock(message) {
+  return `<div class="empty">${escapeHtml(message)} <button type="button" class="secondary-button" data-retry-products>Tentar novamente</button></div>`;
+}
+async function loadProducts() {
+  productList.innerHTML = '<p class="muted">A carregar produtos...</p>';
+  try {
+    const { response, result: products } = await request('/api/products');
+    if (!response.ok || !Array.isArray(products)) { productList.innerHTML = errorBlock(result.error || 'Não foi possível carregar os produtos.'); return; }
+    allProducts = products;
+    renderProducts(allProducts);
+  } catch (error) {
+    productList.innerHTML = errorBlock(error.message || 'Não foi possível carregar os produtos.');
+  }
+}
+loadProducts().catch(() => {});
