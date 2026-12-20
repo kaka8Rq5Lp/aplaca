@@ -52,7 +52,7 @@ async function request(url, options = {}) {
   }
 }
 function formatPromoText(text) {
-  return escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  return `<span class="promo-slide-promo-text">${escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</span>`;
 }
 async function loadPromoSettings() {
   try {
