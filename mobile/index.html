@@ -2,8 +2,8 @@
 <html lang="pt-AO">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0e1a2b"><link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/logo-icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0e1a2b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="APlaca"><link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/logo-icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/styles.css"><title>APlaca — vendemos por ti</title>
 </head>
 <body class="home promo-v2">
@@ -15,4 +15,5 @@
     <section id="feed" class="catalog"><div class="section-heading"><div><p class="eyebrow">FEED NACIONAL</p><h2>À procura de alguma coisa?</h2></div><span class="muted">Produtos aprovados pela equipa</span></div><div id="products" class="product-grid"><p class="muted">A carregar produtos...</p></div></section>
     <footer>APlaca · vendemos por ti</footer>
   </main><script src="/home.js" defer></script>
+  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}</script>
 </body></html>
