@@ -1,4 +1,4 @@
-const CACHE = 'aplaca-v5';
+const CACHE = 'aplaca-v6';
 const ASSETS = [
   '/',
   '/styles.css',
@@ -41,6 +41,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith('/download/')) return;
   event.respondWith((async () => {
     try {
       const response = await fetch(request);

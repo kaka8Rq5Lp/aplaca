@@ -34,6 +34,24 @@ PWA instalada).
 > publicadas no Render (`https://aplaca.onrender.com`) para o login e a sessão
 > funcionarem no app nativo.
 
+## Download e instalação pelo site
+
+O site mostra no telemóvel Android um banner **“Instala a app APlaca no teu telemóvel”**
+com o botão **Instalar**. Ao clicar, o browser descarrega o APK nativo a partir de
+`/download/android`, que redireciona para o asset `APlaca.apk` da release mais recente:
+
+`https://github.com/kaka8Rq5Lp/aplaca/releases/latest/download/APlaca.apk`
+
+O APK é servido pelo GitHub com `Content-Type: application/vnd.android.package-archive`, pelo
+que o Android abre a instalação depois de tocares na notificação de descarga. O service
+worker (`mobile/sw.js`) não interceta `/download/*`.
+
+Para publicar uma nova versão do APK, cria uma nova release no GitHub (ou substitui o asset
+`APlaca.apk` na release existente). O botão do site passa a descarregar automaticamente a
+versão mais recente, sem alterações de código. Em iOS o banner mantém as instruções de
+“Adicionar ao ecrã principal”, porque a Apple não permite instalar apps nativas a partir do
+browser.
+
 ## Áreas seguras e barra de estado
 
 - As três páginas HTML usam `viewport-fit=cover`, e o CSS nativo em `mobile/styles.css`

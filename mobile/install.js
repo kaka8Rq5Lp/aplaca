@@ -5,6 +5,8 @@
   const isMobile = window.matchMedia('(max-width: 720px)').matches;
   if (!isMobile) return;
 
+  const APK_URL = '/download/android';
+  const isAndroid = /android/i.test(navigator.userAgent);
   let deferredPrompt = null;
   let banner = null;
   let manualTimer = null;
@@ -32,7 +34,7 @@
       btn.type = 'button';
       btn.className = 'install-banner-button';
       btn.textContent = action;
-      btn.addEventListener('click', onAction);
+      btn.addEventListener('click', () => onAction(btn, copy));
       banner.append(btn);
     }
     const close = document.createElement('button');
@@ -50,36 +52,61 @@
     show({ text });
   }
 
-  window.addEventListener('beforeinstallprompt', (event) => {
-    event.preventDefault();
-    deferredPrompt = event;
-    if (manualTimer) { clearTimeout(manualTimer); manualTimer = null; }
-    hide();
-    show({
-      text: 'Instala a APlaca no teu telemóvel',
-      action: 'Instalar',
-      onAction: async () => {
-        if (!deferredPrompt) return;
-        deferredPrompt.prompt();
-        try { await deferredPrompt.userChoice; } catch {}
-        deferredPrompt = null;
-        hide();
-      },
+  if (isAndroid) {
+    // Android: offer the native APK directly instead of the PWA install prompt.
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
     });
-  });
+    manualTimer = setTimeout(() => {
+      show({
+        text: 'Instala a app APlaca no teu telemóvel',
+        action: 'Instalar',
+        onAction: (btn, copy) => {
+          const link = document.createElement('a');
+          link.href = APK_URL;
+          link.download = 'APlaca.apk';
+          link.rel = 'noopener';
+          document.body.append(link);
+          link.click();
+          link.remove();
+          btn.textContent = 'A descarregar…';
+          btn.disabled = true;
+          copy.textContent = 'A descarregar a APlaca… abre a notificação de descarga e toca em Instalar.';
+        },
+      });
+    }, 1800);
+  } else {
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      deferredPrompt = event;
+      if (manualTimer) { clearTimeout(manualTimer); manualTimer = null; }
+      hide();
+      show({
+        text: 'Instala a APlaca no teu telemóvel',
+        action: 'Instalar',
+        onAction: async () => {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          try { await deferredPrompt.userChoice; } catch {}
+          deferredPrompt = null;
+          hide();
+        },
+      });
+    });
+
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+
+    if (isIOS && isSafari) {
+      manualTimer = setTimeout(() => {
+        showManualInstructions('Instala a APlaca: toca em Partilhar e em "Adicionar ao ecrã principal".');
+      }, 2500);
+    } else {
+      manualTimer = setTimeout(() => {
+        showManualInstructions('Instala a APlaca: abre o menu do browser e escolhe "Instalar app" ou "Adicionar ao ecrã principal".');
+      }, 3000);
+    }
+  }
 
   window.addEventListener('appinstalled', hide);
-
-  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
-
-  if (isIOS && isSafari) {
-    manualTimer = setTimeout(() => {
-      showManualInstructions('Instala a APlaca: toca em Partilhar e em "Adicionar ao ecrã principal".');
-    }, 2500);
-  } else {
-    manualTimer = setTimeout(() => {
-      showManualInstructions('Instala a APlaca: abre o menu do browser e escolhe "Instalar app" ou "Adicionar ao ecrã principal".');
-    }, 3000);
-  }
 })();
